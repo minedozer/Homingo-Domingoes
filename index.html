@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scheme Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+    --bg: #f3f5fb;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #66738a;
+    --border: #e4e9f2;
+    --brand: #4263eb;
+    --brand-2: #7048e8;
+    --brand-dark: #3451c7;
+    --green: #17a05a;   --green-bg: #e5f7ed;
+    --red: #dc4444;     --red-bg: #fdecec;
+    --amber: #c78400;   --amber-bg: #fff3d3;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(23, 32, 51, 0.04), 0 6px 20px rgba(23, 32, 51, 0.06);
+    --shadow-hover: 0 2px 4px rgba(23, 32, 51, 0.05), 0 12px 28px rgba(23, 32, 51, 0.10);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--text); line-height: 1.55;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(900px 400px at 10% -10%, #e3e9ff 0%, transparent 60%),
+      radial-gradient(800px 380px at 100% 0%, #efe6ff 0%, transparent 55%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: linear-gradient(100deg, var(--brand), var(--brand-2));
+    color: white; padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 18px rgba(66, 99, 235, 0.25);
+  }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: 0.2px; display: flex; align-items: center; gap: 10px; }
+  .brand::before {
+    content: "\2713"; width: 28px; height: 28px; border-radius: 8px;
+    background: rgba(255,255,255,0.2); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .user-chip { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; }
+  .topbar .btn-ghost { color: white; border-color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.08); }
+  .topbar .btn-ghost:hover { background: rgba(255,255,255,0.2); }
+
+  .container { max-width: 780px; margin: 32px auto 60px; padding: 0 16px; }
+  .container > * { animation: rise 0.35s ease both; }
+
+  /* Cards */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 22px; margin-bottom: 20px;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .card:hover { box-shadow: var(--shadow-hover); }
+  .card h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  .section-title {
+    font-size: 20px; font-weight: 700; margin: 30px 0 6px; letter-spacing: -0.2px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::before {
+    content: ""; width: 4px; height: 20px; border-radius: 4px;
+    background: linear-gradient(var(--brand), var(--brand-2));
+  }
+  .container > .section-title:first-child { margin-top: 0; }
+  .section-sub { color: var(--muted); font-size: 14px; margin: 0 0 16px 14px; }
+
+  /* Buttons and inputs */
+  button, .btn {
+    font-family: inherit; font-size: 15px; font-weight: 600;
+    border: none; border-radius: 12px; padding: 11px 20px; cursor: pointer;
+    background: linear-gradient(100deg, var(--brand), var(--brand-2)); color: white;
+    box-shadow: 0 4px 12px rgba(66, 99, 235, 0.25);
+    transition: transform 0.12s, box-shadow 0.15s, filter 0.15s;
+  }
+  button:hover { filter: brightness(1.07); box-shadow: 0 6px 16px rgba(66, 99, 235, 0.32); }
+  button:active { transform: translateY(1px) scale(0.99); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 8px 14px; box-shadow: none; }
+  .btn-ghost:hover { background: #eef1f9; box-shadow: none; filter: none; }
+  .btn-green { background: var(--green); box-shadow: 0 4px 12px rgba(23, 160, 90, 0.25); }
+  .btn-red   { background: var(--red);   box-shadow: 0 4px 12px rgba(220, 68, 68, 0.25); }
+  .btn-amber { background: var(--amber); box-shadow: 0 4px 12px rgba(199, 132, 0, 0.25); }
+
+  input[type=text], input[type=password], select, textarea {
+    width: 100%; padding: 12px 14px; font-size: 15px; font-family: inherit; color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px; background: #fbfcff; margin-bottom: 12px;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--brand); background: white;
+    box-shadow: 0 0 0 4px rgba(66, 99, 235, 0.14);
+  }
+  label.field { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Login */
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .login-card { width: 100%; max-width: 410px; padding: 30px; animation: rise 0.4s ease both; }
+  .login-card h1 {
+    margin: 0 0 4px; font-size: 28px; letter-spacing: -0.5px;
+    background: linear-gradient(100deg, var(--brand), var(--brand-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .login-card .sub { color: var(--muted); margin: 0 0 22px; font-size: 14px; }
+  .login-card button { width: 100%; padding: 13px; margin-top: 4px; }
+  .error { color: var(--red); font-size: 14px; min-height: 20px; margin: 10px 0 0; }
+  .hint { background: #eef1fb; border-radius: 12px; padding: 12px 14px; font-size: 12px; color: var(--muted); margin-top: 16px; line-height: 1.7; }
+
+  /* Profile */
+  .profile-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .avatar {
+    width: 54px; height: 54px; border-radius: 50%; color: white; font-weight: 700; font-size: 19px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 14px rgba(66, 99, 235, 0.3);
+  }
+  .verified {
+    display: inline-flex; align-items: center; gap: 5px; margin-top: 2px;
+    font-size: 12px; color: var(--green); font-weight: 600;
+    background: var(--green-bg); padding: 2px 10px; border-radius: 999px;
+  }
+  .verified::before { content: "\2713"; font-weight: 700; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field-box { background: #f7f9fd; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .field-box .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .field-box .v { font-weight: 700; font-size: 18px; margin-top: 2px; }
+
+  /* Schemes */
+  .summary-line {
+    font-weight: 600; margin: 0 0 16px; padding: 12px 16px; border-radius: 12px;
+    background: linear-gradient(100deg, #eaefff, #f1eaff); color: var(--brand-dark);
+  }
+  .card:has(.scheme-body.approved)   { border-left: 5px solid var(--green); }
+  .card:has(.scheme-body.rejected)   { border-left: 5px solid var(--red); }
+  .card:has(.scheme-body.needs_info) { border-left: 5px solid var(--amber); }
+  .scheme-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+  .scheme-head h3 { margin: 0 0 2px; font-size: 17px; }
+  .scheme-body { border-radius: 12px; padding: 14px 16px; }
+  .scheme-body.approved { background: var(--green-bg); }
+  .scheme-body.rejected { background: var(--red-bg); }
+  .scheme-body.needs_info { background: var(--amber-bg); }
+  .reasons { margin: 0; padding-left: 20px; }
+  .reasons li { margin: 3px 0; }
+
+  /* Chips and badges */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { display: inline-block; background: var(--amber-bg); color: var(--amber); font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px; }
+  .chip.ok  { background: var(--green-bg); color: var(--green); }
+  .chip.bad { background: var(--red-bg); color: var(--red); }
+
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: capitalize; white-space: nowrap; }
+  .badge.approved { background: var(--green-bg); color: var(--green); }
+  .badge.rejected { background: var(--red-bg); color: var(--red); }
+  .badge.needs_info, .badge.more_info { background: var(--amber-bg); color: var(--amber); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); padding: 10px 10px; border-bottom: 2px solid var(--border); }
+  td { padding: 13px 10px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+  tbody tr:hover td, tr:hover td { background: #f8faff; }
+  tr:last-child td { border-bottom: none; }
+  .table-wrap { overflow-x: auto; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 14px; text-align: center; box-shadow: var(--shadow);
+  }
+  .stat .n { font-size: 34px; font-weight: 800; line-height: 1.1; }
+  .stat .t { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+  .stat.g { border-top: 4px solid var(--green); } .stat.g .n { color: var(--green); }
+  .stat.r { border-top: 4px solid var(--red); }   .stat.r .n { color: var(--red); }
+  .stat.a { border-top: 4px solid var(--amber); } .stat.a .n { color: var(--amber); }
+
+  /* Upload */
+  .dropzone {
+    display: block; border: 2px dashed #bcc7e6; border-radius: 14px; padding: 28px 20px;
+    text-align: center; color: var(--muted); cursor: pointer; margin-bottom: 14px; font-size: 14px;
+    background: #fafbff; transition: all 0.15s;
+  }
+  .dropzone::before { content: "\2B06"; display: block; font-size: 26px; margin-bottom: 6px; color: var(--brand); }
+  .dropzone:hover { background: #eff3ff; border-color: var(--brand); color: var(--brand-dark); }
+  .dropzone input { display: none; }
+  .doc-list { list-style: none; padding: 0; margin: 12px 0 0; }
+  .doc-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 4px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .doc-list li:last-child { border-bottom: none; }
+  .doc-type { font-weight: 600; text-transform: capitalize; }
+  .msg { font-size: 14px; margin: 10px 0 0; color: var(--green); font-weight: 500; }
+  .msg.bad { color: var(--red); }
+
+  /* Verification */
+  .step { font-size: 14px; color: var(--brand-dark); padding: 10px 0; display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .step::before {
+    content: ""; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid #cfd8f6; border-top-color: var(--brand); animation: spin 0.8s linear infinite;
+  }
+  .doc-block { border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-top: 14px; background: #fcfdff; animation: rise 0.3s ease both; }
+  .doc-block h4 { margin: 0 0 12px; font-size: 14px; text-transform: capitalize; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .frow { margin-bottom: 12px; }
+  .frow .top { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+  .frow .k { color: var(--muted); text-transform: capitalize; }
+  .frow .v { font-weight: 600; text-align: right; }
+  .bar { height: 9px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; border-radius: 999px; transition: width 0.8s ease; }
+  .conf-text { font-size: 12px; color: var(--muted); }
+  .crosscheck { margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: var(--green-bg); color: var(--green); font-weight: 600; font-size: 14px; }
+
+  /* Officer review */
+  .review-card {
+    border: 1px solid var(--border); border-left: 5px solid var(--amber);
+    border-radius: 14px; padding: 16px; margin-bottom: 16px; background: #fffdf7;
+  }
+  .review-card h4 { margin: 0 0 12px; font-size: 15px; text-transform: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions button { padding: 9px 16px; font-size: 14px; }
+  .note-input { margin-bottom: 12px !important; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; font-size: 14px; }
+  .empty::before { content: "\2713"; display: block; font-size: 28px; color: var(--green); margin-bottom: 4px; }
+  .done-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .done-row:last-child { border-bottom: none; }
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 6px; padding: 5px; margin-bottom: 22px; overflow-x: auto;
+    background: white; border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow); position: sticky; top: 70px; z-index: 5;
+  }
+  button.tab {
+    flex: 1; white-space: nowrap; padding: 9px 16px; border-radius: 10px;
+    background: transparent; color: var(--muted); box-shadow: none;
+  }
+  button.tab:hover { background: #eef1f9; color: var(--text); filter: none; box-shadow: none; }
+  button.tab.active {
+    background: linear-gradient(100deg, var(--brand), var(--brand-2)); color: white;
+    box-shadow: 0 4px 12px rgba(66, 99, 235, 0.25);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: rise 0.3s ease both; }
+  .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pf-item .v { font-size: 16px; word-break: break-word; }
+  .pf-item .src { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .pf-item .bar { height: 6px; margin-top: 8px; }
+  @media (max-width: 560px) { .pf-grid { grid-template-columns: 1fr; } }
+  /* Mobile */
+  @media (max-width: 560px) {
+    .fields { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr; }
+    .topbar { padding: 12px 14px; }
+    .brand { font-size: 16px; }
+    .card { padding: 16px; }
+    .login-card { padding: 22px; }
+    .scheme-head { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+
+<div id="login" class="login-wrap">
+  <div class="card login-card">
+    <h1>Scheme Checker</h1>
+    <p class="sub">Verify once. Apply anywhere.</p>
+    <div id="namewrap" style="display:none">
+      <label class="field">Full name (as on your documents)</label>
+      <input type="text" id="fullname" placeholder="e.g. Padmeswar Bora">
+    </div>
+    <label class="field">User ID</label>
+    <input type="text" id="uid" placeholder="Your user ID" autocomplete="username">
+    <label class="field">Password</label>
+    <input type="password" id="pw" placeholder="Password">
+    <div id="pw2wrap" style="display:none">
+      <label class="field">Confirm password</label>
+      <input type="password" id="pw2" placeholder="Repeat password">
+    </div>
+    <button id="loginbtn">Sign in</button>
+    <p id="error" class="error"></p>
+    <p style="text-align:center;font-size:14px;color:var(--muted);margin:14px 0 0">
+      <span id="switchtext">New here?</span>
+      <a href="#" id="switchlink" style="color:var(--brand);font-weight:600">Create an account</a>
+    </p>
+  </div>
+</div>
+<div id="app" style="display:none">
+  <div class="topbar">
+    <div class="brand">Scheme Checker</div>
+    <div class="user-chip">
+      <span id="who"></span>
+      <button id="logoutbtn" class="btn-ghost">Sign out</button>
+    </div>
+  </div>
+  <div class="container" id="content"></div>
+</div>
+
+<script>
+  const API = "http://127.0.0.1:8000";
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function authHeader() {
+    return { "Authorization": "Bearer " + sessionStorage.getItem("token") };
+  }
+  function pretty(s) { return s.replace("_", " "); }
+  function initials(name) {
+    return name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function reviewTag(d) {
+    const s = d.review_status || "none";
+    if (s === "pending")   return `<span class="chip">Under officer review</span>`;
+    if (s === "approved")  return `<span class="chip ok">Approved by officer</span>`;
+    if (s === "rejected")  return `<span class="chip bad">Rejected by officer</span>`;
+    if (s === "more_info") return `<span class="chip">More info requested</span>`;
+    return "";
+  }
+
+  function fieldRows(fields) {
+    return fields.map(f => {
+      const pct = Math.round(f.confidence * 100);
+      const color = pct >= 90 ? "var(--green)" : pct >= 80 ? "var(--amber)" : "var(--red)";
+      const low = pct < 80 ? ` <span class="chip bad">Low confidence</span>` : "";
+      return `<div class="frow">
+        <div class="top"><span class="k">${esc(f.field)}</span><span class="v">${esc(f.value)}${low}</span></div>
+        <div class="bar"><div style="background:${color};width:${pct}%"></div></div>
+        <div class="conf-text">${pct}% confidence</div></div>`;
+    }).join("");
+  }
+
+  async function login() {
+    if (signupMode) { return signup(); }
+    const errorBox = document.getElementById("error");
+    errorBox.textContent = "Signing in...";
+    try {
+      const res = await fetch(API + "/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: document.getElementById("uid").value.trim(),
+          password: document.getElementById("pw").value
+        })
+      });
+      if (!res.ok) { errorBox.textContent = "Wrong ID or password"; return; }
+      const data = await res.json();
+      sessionStorage.setItem("token", data.token);
+      sessionStorage.setItem("role", data.role);
+      sessionStorage.setItem("name", data.name);
+      errorBox.textContent = "";
+      showApp();
+    } catch (e) {
+      errorBox.textContent = "Cannot reach the server. Is it running?";
+    }
+  }
+
+  function logout() {
+    sessionStorage.clear();
+    document.getElementById("app").style.display = "none";
+    document.getElementById("login").style.display = "flex";
+  }
+
+  /* ---------------- Schemes (citizen) ---------------- */
+
+  function schemeCard(item) {
+    const s = item.scheme, d = item.decision;
+    return `
+      <div class="card">
+        <div class="scheme-head">
+          <div>
+            <h3>${esc(s.name)}</h3>
+            <div class="conf-text">${esc(s.description)}</div>
+          </div>
+          <span class="badge ${d.status}">${pretty(d.status)}</span>
+        </div>
+        <div class="scheme-body ${d.status}">
+          <ul class="reasons">${d.reasons.map(r => "<li>" + esc(r) + "</li>").join("")}</ul>
+          ${d.missing_docs.length ? `<div class="chips">${d.missing_docs.map(m => `<span class="chip">Missing: ${esc(m)}</span>`).join("")}</div>` : ""}
+        </div>
+      </div>`;
+  }
+
+  /* ---------------- Officer ---------------- */
+
+  function reviewCard(r) {
+    const body = r.fields.length
+      ? fieldRows(r.fields)
+      : `<p class="conf-text">Extraction failed. Nothing could be read from this document.</p>`;
+    return `
+      <div class="review-card" data-id="${r.id}">
+        <h4>${esc(r.citizen_name)} &middot; ${esc(r.doc_type)} <span class="conf-text">(${esc(r.filename)})</span></h4>
+        ${r.flag_note ? `<div class="chip bad" style="margin-bottom:10px">${esc(r.flag_note)}</div>` : ""}
+        ${body}
+        <input type="text" class="note-input" placeholder="Note to citizen (optional)">
+        <div class="actions">
+          <button class="btn-green" data-action="approve">Approve</button>
+          <button class="btn-red" data-action="reject">Reject</button>
+          <button class="btn-amber" data-action="more_info">Request more info</button>
+        </div>
+      </div>`;
+  }
+
+  async function showOfficer() {
+    const content = document.getElementById("content");
+    const [appsRes, revRes] = await Promise.all([
+      fetch(API + "/officer/applications", { headers: authHeader() }),
+      fetch(API + "/officer/reviews", { headers: authHeader() })
+    ]);
+    if (appsRes.status === 401 || revRes.status === 401) { logout(); return; }
+    const list = await appsRes.json();
+    const reviews = await revRes.json();
+    const pending = reviews.filter(r => r.review_status === "pending");
+    const done = reviews.filter(r => r.review_status !== "pending");
+
+    const pairs = list.flatMap(a => a.results);
+    const count = s => pairs.filter(p => p.decision.status === s).length;
+    const schemeNames = list.length ? list[0].results.map(r => r.scheme.name) : [];
+
+    content.innerHTML = `
+      <div class="tabs">
+        <button class="tab" data-tab="review">Review queue (${pending.length})</button>
+        <button class="tab" data-tab="apps">Applications</button>
+        <button class="tab" data-tab="addscheme">Add a scheme</button>
+      </div>
+
+      <div class="tab-panel" data-panel="review">
+        <h2 class="section-title">Review queue (${pending.length})</h2>
+        <p class="section-sub">Documents the system was not confident about.</p>
+        <div class="card">
+          ${pending.length ? pending.map(reviewCard).join("")
+            : `<div class="empty">Nothing waiting for review.</div>`}
+        </div>
+        ${done.length ? `
+        <h2 class="section-title">Reviewed</h2>
+        <div class="card">
+          ${done.map(r => `<div class="done-row">
+            <span><b>${esc(r.citizen_name)}</b> &middot; ${esc(r.doc_type)}
+              ${r.review_note ? `<div class="conf-text">Note: ${esc(r.review_note)}</div>` : ""}</span>
+            <span class="badge ${r.review_status}">${pretty(r.review_status)}</span></div>`).join("")}
+        </div>` : ""}
+      </div>
+
+      <div class="tab-panel" data-panel="apps">
+        <h2 class="section-title">Applications</h2>
+        <p class="section-sub">Result of every scheme check, per applicant.</p>
+        <div class="stats">
+          <div class="stat g"><div class="n">${count("approved")}</div><div class="t">Approved</div></div>
+          <div class="stat a"><div class="n">${count("needs_info")}</div><div class="t">Needs info</div></div>
+          <div class="stat r"><div class="n">${count("rejected")}</div><div class="t">Rejected</div></div>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <tr><th>Applicant</th>${schemeNames.map(n => `<th>${esc(n)}</th>`).join("")}</tr>
+            ${list.map(a => `<tr>
+              <td><b>${esc(a.name)}</b></td>
+              ${a.results.map(r => `<td><span class="badge ${r.decision.status}">${pretty(r.decision.status)}</span></td>`).join("")}
+            </tr>`).join("")}
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="addscheme">
+        <h2 class="section-title">Add a scheme</h2>
+        <p class="section-sub">Paste the policy text. The system turns it into rules.</p>
+        <div class="card">
+          <input type="text" id="schemename" placeholder="Scheme name">
+          <textarea id="schemetext" rows="5" placeholder="Paste the policy text here"></textarea>
+          <button id="addschemebtn">Generate rules</button>
+          <div id="schemeout"></div>
+        </div>
+      </div>`;
+    restoreTab(["review", "apps", "addscheme"], "review");
+  }
+
+   async function handleReviewClick(e) {
+    const action = e.target.dataset ? e.target.dataset.action : null;
+    if (!action) return;
+    const card = e.target.closest(".review-card");
+    if (!card) return;
+    const note = card.querySelector(".note-input").value;
+    e.target.disabled = true;
+    await fetch(API + "/officer/reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ doc_id: card.dataset.id, action: action, note: note })
+    });
+    showOfficer();
+  }
+
+  /* ---------------- Citizen ---------------- */
+
+
+  async function showApp() {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    document.getElementById("who").textContent = sessionStorage.getItem("name");
+    const content = document.getElementById("content");
+
+    try {
+      if (sessionStorage.getItem("role") === "officer") {
+        await showOfficer();
+      } else {
+        const decRes = await fetch(API + "/my-decisions", { headers: authHeader() });
+        if (decRes.status === 401) { logout(); return; }
+        const results = await decRes.json();
+        const approvedCount = results.filter(r => r.decision.status === "approved").length; 
+        content.innerHTML = `
+          <div class="tabs">
+            <button class="tab" data-tab="profile">Profile</button>
+            <button class="tab" data-tab="documents">Documents</button>
+            <button class="tab" data-tab="schemes">Schemes</button>
+            <button class="tab" data-tab="assistant">Assistant</button>
+          </div>
+          <div class="tab-panel" data-panel="profile">
+            <h2 class="section-title">Your profile</h2>
+            <div id="profilebody"><div class="step">Loading profile...</div></div>
+          </div>         
+             
+          <div class="tab-panel" data-panel="documents">
+            <h2 class="section-title">Upload a document</h2>
+            <div class="card">
+              <label class="field">Document type</label>
+              <select id="doctype">
+                <option>income certificate</option>
+                <option>address proof</option>
+                <option>id proof</option>
+                <option>marksheet</option>
+                <option>bonafide certificate</option>
+              </select>
+              <label class="dropzone">
+                <span id="dropmsg">Click to choose a PDF, PNG or JPG</span>
+                <input type="file" id="docfile" accept=".pdf,.png,.jpg,.jpeg">
+              </label>
+              <button id="uploadbtn">Upload</button>
+              <p id="uploadmsg" class="msg"></p>
+              <h3 style="margin-top:18px">Your documents</h3>
+              <ul id="doclist" class="doc-list"></ul>
+            </div>
+
+            <h2 class="section-title">Verification</h2>
+            <div class="card">
+              <p style="margin-top:0;color:var(--muted);font-size:14px">Upload your documents above, then verify once and reuse the result for any scheme.</p>
+              <button id="verifybtn">Verify my documents</button>
+              <div id="verifyout"></div>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="schemes">
+            <h2 class="section-title">Schemes</h2>
+            <p class="summary-line">Approved for ${approvedCount} of ${results.length} schemes, all from the profile you verified once.</p>
+            ${results.map(schemeCard).join("")}
+          </div>
+
+          <div class="tab-panel" data-panel="assistant">
+            <h2 class="section-title">Assistant</h2>
+            <p class="section-sub">Ask questions about schemes and your results.</p>
+            <div class="card">
+              <div class="empty">The assistant is coming soon.</div>
+              <input type="text" placeholder="Ask about a scheme..." disabled>
+            </div>
+          </div>`;
+
+        document.getElementById("docfile").addEventListener("change", e => {
+          const f = e.target.files[0];
+          document.getElementById("dropmsg").textContent = f ? f.name : "Click to choose a PDF, PNG or JPG";
+        });
+        document.getElementById("uploadbtn").addEventListener("click", uploadDoc);
+        document.getElementById("verifybtn").addEventListener("click", verifyDocs);
+        const dz = document.querySelector(".dropzone");
+        dz.addEventListener("dragover", e => e.preventDefault());
+        dz.addEventListener("drop", e => {
+          e.preventDefault();
+          const input = document.getElementById("docfile");
+          input.files = e.dataTransfer.files;
+          input.dispatchEvent(new Event("change"));
+        });
+        loadDocs();
+        loadProfile();
+        restoreTab(["profile", "documents", "schemes", "assistant"], "profile");
+      }
+    } catch (e) {
+      content.innerHTML = "<p class='error'>Cannot reach the server.</p>";
+    }
+  }
+
+  function uploadDoc() {
+    const file = document.getElementById("docfile").files[0];
+    const msg = document.getElementById("uploadmsg");
+    msg.className = "msg bad";
+    if (!file) { msg.textContent = "Choose a file first"; return; }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result.split(",")[1];
+      const res = await fetch(API + "/documents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeader() },
+        body: JSON.stringify({
+          doc_type: document.getElementById("doctype").value,
+          filename: file.name,
+          content: base64
+        })
+      });
+      if (res.ok) {
+        msg.className = "msg";
+        msg.textContent = "Uploaded";
+        loadDocs();
+      } else {
+        const err = await res.json();
+        msg.textContent = "Failed: " + err.detail;
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function loadDocs() {
+    const res = await fetch(API + "/documents", { headers: authHeader() });
+    const docs = await res.json();
+    document.getElementById("doclist").innerHTML =
+      docs.map(d => `<li>
+        <span><span class="doc-type">${esc(d.doc_type)}</span> &middot; ${esc(d.filename)}</span>
+        <span>${reviewTag(d)}</span></li>`).join("")
+      || "<li>None yet</li>";
+  }
+
+  async function verifyDocs() {
+    const out = document.getElementById("verifyout");
+    out.innerHTML = `<div class="step">Reading documents...</div>`;
+
+    let docs = [];
+    for (let i = 0; i < 120; i++) {
+      const res = await fetch(API + "/extracted", { headers: authHeader() });
+      if (!res.ok) { out.innerHTML = "<p class='error'>Could not verify.</p>"; return; }
+      docs = await res.json();
+      if (docs.length === 0) {
+        out.innerHTML = "<p class='error'>Upload at least one document first.</p>";
+        return;
+      }
+      if (!docs.some(d => d.status === "processing")) break;
+      out.innerHTML = `<div class="step">Extracting fields... (${Math.round(i / 2)}s)</div>`;
+      await sleep(500);
+    }
+
+    out.innerHTML = `<div class="step">Cross-checking details...</div>`;
+    await sleep(300);
+
+    let html = "";
+    const names = [];
+    for (const d of docs) {
+      html += `<div class="doc-block"><h4>${esc(d.doc_type)} <span class="conf-text">(${esc(d.filename)})</span> ${reviewTag(d)}</h4>`;
+      if (d.status === "processing") {
+        html += `<p class="conf-text">Still processing. Try again in a moment.</p>`;
+      } else if (d.fields.length === 0) {
+        html += `<p class="conf-text">Could not read this document. Sent to an officer for manual review.</p>`;
+      }
+      for (const f of d.fields) if (f.field === "name") names.push(f.value);
+      html += fieldRows(d.fields);
+      if (d.review_note) html += `<p class="conf-text"><b>Officer note:</b> ${esc(d.review_note)}</p>`;
+      if (d.flag_note) html += `<p class="conf-text"><b>Flagged:</b> ${esc(d.flag_note)}</p>`;
+      html += "</div>";
+    }
+
+    if (names.length > 1) {
+      const allMatch = !docs.some(d => d.flag_note);
+      html += allMatch
+        ? `<div class="crosscheck">Name matches across ${names.length} documents</div>`
+        : `<div class="crosscheck" style="background:var(--amber-bg);color:var(--amber)">Name differs between documents, needs officer review</div>`;
+    }
+    out.innerHTML = html;
+    loadProfile();
+  }
+  function switchTab(name) {
+    sessionStorage.setItem("tab", name);
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.dataset.panel === name));
+  }
+  function restoreTab(valid, fallback) {
+    const saved = sessionStorage.getItem("tab");
+    switchTab(valid.includes(saved) ? saved : fallback);
+  }
+  document.getElementById("content").addEventListener("click", e => {
+    if (e.target.classList.contains("tab")) switchTab(e.target.dataset.tab);
+  });
+  async function loadProfile() {
+    const box = document.getElementById("profilebody");
+    if (!box) return;
+    const res = await fetch(API + "/my-profile", { headers: authHeader() });
+    if (!res.ok) { box.innerHTML = "<p class='error'>Could not load profile.</p>"; return; }
+    const pr = await res.json();
+    const nameField = pr.fields.find(f => f.key === "name");
+    const name = pr.name;
+
+    const fmt = f => {
+      if (f.key === "annual_income" && !isNaN(Number(f.value)))
+        return "Rs " + Number(f.value).toLocaleString("en-IN");
+      return f.value;
+    };
+    const items = pr.fields.filter(f => f.key !== "name").map(f => {
+      const pct = Math.round(f.confidence * 100);
+      const color = pct >= 90 ? "var(--green)" : pct >= 80 ? "var(--amber)" : "var(--red)";
+      return `<div class="field-box pf-item">
+        <div class="k">${esc(f.label)}</div>
+        <div class="v">${esc(fmt(f))}</div>
+        <div class="bar"><div style="background:${color};width:${pct}%"></div></div>
+        <div class="src">${pct}% confidence &middot; from ${esc(f.doc_type)}</div>
+      </div>`;
+    }).join("");
+
+    box.innerHTML = `
+      <div class="card">
+        <div class="profile-head">
+          <div class="avatar">${initials(name)}</div>
+          <div><div><b>${esc(name)}</b></div>
+            <div class="verified">${pr.fields.length ? "Verified from your documents" : "Not verified yet"}</div></div>
+        </div>
+        ${items ? `<div class="pf-grid">${items}</div>`
+                : `<div class="empty">No details yet. Upload documents in the Documents tab and click Verify.</div>`}
+      </div>
+      <div class="card">
+        <h3>Documents used</h3>
+        <ul class="doc-list">${pr.documents.map(d => `<li>
+          <span><span class="doc-type">${esc(d.doc_type)}</span> &middot; ${esc(d.filename)}</span>
+          <span>${reviewTag(d)}</span></li>`).join("") || "<li>None yet</li>"}</ul>
+      </div>`;
+  }
+  let signupMode = false;
+
+  function setMode(on) {
+    signupMode = on;
+    document.getElementById("namewrap").style.display = on ? "block" : "none";
+    document.getElementById("pw2wrap").style.display = on ? "block" : "none";
+    document.getElementById("loginbtn").textContent = on ? "Create account" : "Sign in";
+    document.getElementById("switchtext").textContent = on ? "Already have an account?" : "New here?";
+    document.getElementById("switchlink").textContent = on ? "Sign in" : "Create an account";
+    document.getElementById("error").textContent = "";
+  }
+
+  async function signup() {
+    const errorBox = document.getElementById("error");
+    const pw = document.getElementById("pw").value;
+    if (pw !== document.getElementById("pw2").value) {
+      errorBox.textContent = "Passwords do not match";
+      return;
+    }
+    errorBox.textContent = "Creating account...";
+    try {
+      const res = await fetch(API + "/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: document.getElementById("uid").value.trim(),
+          name: document.getElementById("fullname").value,
+          password: pw
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errorBox.textContent = typeof data.detail === "string" ? data.detail : "Please fill in every field";
+        return;
+      }
+      sessionStorage.setItem("token", data.token);
+      sessionStorage.setItem("role", data.role);
+      sessionStorage.setItem("name", data.name);
+      errorBox.textContent = "";
+      showApp();
+    } catch (e) {
+      errorBox.textContent = "Cannot reach the server. Is it running?";
+    }
+  }
+
+  document.getElementById("switchlink").addEventListener("click", e => {
+    e.preventDefault();
+    setMode(!signupMode);
+  });
+  document.getElementById("loginbtn").addEventListener("click", login);
+  document.getElementById("logoutbtn").addEventListener("click", logout);
+  document.getElementById("pw").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+  document.getElementById("content").addEventListener("click", handleReviewClick);
+
+  if (sessionStorage.getItem("token")) showApp();
+</script>
+</body>
+</html>
