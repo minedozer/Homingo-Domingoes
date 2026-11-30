@@ -1,0 +1,15 @@
+{
+  "scheme": "PM-KISAN (simplified sample - verify against official guidelines)",
+  "status": "approved",
+  "conditions": [
+    { "id": "r1", "field": "is_farmer_family", "op": "==", "value": true,
+      "source": "Eligibility section" },
+    { "id": "r2", "field": "pays_income_tax", "op": "==", "value": false,
+      "source": "Exclusion criteria" },
+    { "id": "r3", "field": "holds_constitutional_post", "op": "==", "value": false,
+      "source": "Exclusion criteria" },
+    { "id": "r4", "field": "monthly_pension", "op": "<", "value": 10000,
+      "source": "Exclusion criteria: retired pensioners" }
+  ],
+  "docs_required": ["aadhaar", "land_record", "bank_passbook"]
+}
