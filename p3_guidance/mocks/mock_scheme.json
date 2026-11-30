@@ -1,0 +1,66 @@
+{
+  "scheme_id": "post_matric_scholarship_2026",
+  "title": "State Post-Matric Merit-cum-Means Scholarship",
+  "rules": [
+    {
+      "id": "R1",
+      "field": "age",
+      "op": "between",
+      "value": [17, 25],
+      "description": "Applicant must be between 17 and 25 years old.",
+      "section": "Section 2.1 - Age & Residency"
+    },
+    {
+      "id": "R2",
+      "field": "annual_income",
+      "op": "<=",
+      "value": 300000,
+      "description": "Annual family income must not exceed ₹3,00,000.",
+      "section": "Section 3.2 - Income Limit"
+    },
+    {
+      "id": "R3",
+      "field": "exam_percentage",
+      "op": ">=",
+      "value": 60,
+      "description": "Minimum 60% in the last qualifying exam.",
+      "section": "Section 3.3 - Academic Merit"
+    },
+    {
+      "id": "R4",
+      "field": "institution_name",
+      "op": "not_null",
+      "value": true,
+      "description": "Must be enrolled in a recognized college or diploma course.",
+      "section": "Section 2.2 - Enrollment"
+    }
+  ],
+  "docs_required": [
+    "aadhaar_id",
+    "income_certificate",
+    "marksheet",
+    "bonafide_certificate"
+  ],
+  "policy_sections": [
+    {
+      "section": "Section 2.1 - Age & Residency",
+      "text": "Applicants must be residents of the state and aged between 17 and 25 years as of the application deadline."
+    },
+    {
+      "section": "Section 2.2 - Enrollment",
+      "text": "Applicants must be currently enrolled in a recognized post-matric, undergraduate, or diploma program, proven by a Bonafide Student Certificate."
+    },
+    {
+      "section": "Section 3.2 - Income Limit",
+      "text": "Families with combined annual income up to ₹3,00,000 from all sources are eligible, verified via a valid Tehsildar/Revenue income certificate."
+    },
+    {
+      "section": "Section 3.3 - Academic Merit",
+      "text": "Applicants must have secured at least 60% aggregate marks in their most recent qualifying board or university examination."
+    },
+    {
+      "section": "Section 4.1 - Renewal & Disbursement",
+      "text": "Scholarship amount is ₹15,000/year transferred directly to the student's Aadhaar-seeded bank account."
+    }
+  ]
+}

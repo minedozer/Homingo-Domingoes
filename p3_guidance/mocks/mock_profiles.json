@@ -1,0 +1,38 @@
+[
+  {
+    "citizen_id": "cit_001",
+    "description": "Eligible student, missing bonafide_certificate and institution_name",
+    "fields": {
+      "full_name": { "value": "Aarav Sharma", "source_doc": "aadhaar_id", "confidence": 0.98 },
+      "dob": { "value": "2005-04-12", "source_doc": "aadhaar_id", "confidence": 0.97 },
+      "annual_income": { "value": 240000, "source_doc": "income_certificate", "confidence": 0.94 },
+      "exam_percentage": { "value": 74.5, "source_doc": "marksheet", "confidence": 0.91 },
+      "institution_name": { "value": null, "source_doc": null, "confidence": 0.0 }
+    },
+    "verified_docs": ["aadhaar_id", "income_certificate", "marksheet"]
+  },
+  {
+    "citizen_id": "cit_002",
+    "description": "Ineligible student: family income exceeds ₹3,00,000",
+    "fields": {
+      "full_name": { "value": "Priya Nair", "source_doc": "aadhaar_id", "confidence": 0.99 },
+      "dob": { "value": "2006-08-20", "source_doc": "aadhaar_id", "confidence": 0.96 },
+      "annual_income": { "value": 420000, "source_doc": "income_certificate", "confidence": 0.95 },
+      "exam_percentage": { "value": 88.0, "source_doc": "marksheet", "confidence": 0.93 },
+      "institution_name": { "value": "National Institute of Technology", "source_doc": "bonafide_certificate", "confidence": 0.92 }
+    },
+    "verified_docs": ["aadhaar_id", "income_certificate", "marksheet", "bonafide_certificate"]
+  },
+  {
+    "citizen_id": "cit_003",
+    "description": "Low-confidence OCR field (exam_percentage) needing citizen review",
+    "fields": {
+      "full_name": { "value": "Rohan Verma", "source_doc": "aadhaar_id", "confidence": 0.95 },
+      "dob": { "value": "2004-11-03", "source_doc": "aadhaar_id", "confidence": 0.94 },
+      "annual_income": { "value": 180000, "source_doc": "income_certificate", "confidence": 0.90 },
+      "exam_percentage": { "value": 62.0, "source_doc": "marksheet", "confidence": 0.72 },
+      "institution_name": { "value": "State Polytechnic College", "source_doc": "bonafide_certificate", "confidence": 0.89 }
+    },
+    "verified_docs": ["aadhaar_id", "income_certificate", "marksheet", "bonafide_certificate"]
+  }
+]

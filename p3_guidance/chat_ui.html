@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>P3 · Citizen Guidance Chatbot</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3e;
+    --accent: #5b6af5;
+    --accent-soft: #3d4696;
+    --text: #e8eaf0;
+    --muted: #8890a8;
+    --green: #3ecf8e;
+    --amber: #f5a623;
+    --red: #f55353;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; height: 100vh; display: flex; overflow: hidden; }
+
+  /* ── sidebar ── */
+  #sidebar {
+    width: 300px; min-width: 300px; background: var(--surface);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    padding: 20px 16px; gap: 16px; overflow-y: auto;
+  }
+  #sidebar h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .status-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  }
+  .badge-needs_info  { background: rgba(245,166,35,.15);  color: var(--amber); }
+  .badge-ineligible  { background: rgba(245,83,83,.15);   color: var(--red); }
+  .badge-likely_eligible { background: rgba(62,207,142,.15); color: var(--green); }
+
+  .doc-row { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .doc-row:last-child { border-bottom: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-ok  { background: var(--green); }
+  .dot-miss { background: var(--red); }
+  .doc-label { flex: 1; }
+  .doc-sub { font-size: 11px; color: var(--muted); }
+
+  .field-row { font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .field-row:last-child { border-bottom: none; }
+  .field-val { color: var(--text); font-weight: 500; max-width: 140px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { font-size: 10px; padding: 2px 7px; border-radius: 10px; }
+  .pill-ok     { background: rgba(62,207,142,.15);  color: var(--green); }
+  .pill-review { background: rgba(245,166,35,.15);  color: var(--amber); }
+  .pill-miss   { background: rgba(245,83,83,.12);   color: var(--red); }
+  .pill-chat   { background: rgba(91,106,245,.15);  color: #a0aaff; }
+
+  .citizen-select { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; width: 100%; cursor: pointer; }
+
+  /* ── chat pane ── */
+  #chat-pane { flex: 1; display: flex; flex-direction: column; }
+  #chat-header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; background: var(--surface);
+  }
+  #chat-header .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #9b6af5);
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  #chat-header .title  { font-weight: 600; font-size: 15px; }
+  #chat-header .sub    { font-size: 12px; color: var(--muted); }
+  #mode-badge { margin-left: auto; font-size: 11px; padding: 3px 9px; border-radius: 10px; background: var(--border); color: var(--muted); }
+
+  #messages {
+    flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px;
+    scroll-behavior: smooth;
+  }
+  .msg { display: flex; gap: 10px; max-width: 85%; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-bubble {
+    padding: 11px 15px; border-radius: var(--radius); font-size: 14px; line-height: 1.55;
+  }
+  .msg.bot  .msg-bubble { background: var(--surface); border: 1px solid var(--border); border-radius: 2px var(--radius) var(--radius) var(--radius); }
+  .msg.user .msg-bubble { background: var(--accent-soft); border-radius: var(--radius) 2px var(--radius) var(--radius); }
+  .msg-avatar { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; align-self: flex-end; }
+  .msg.bot  .msg-avatar { background: var(--border); }
+  .msg.user .msg-avatar { background: var(--accent-soft); }
+  .citation-row { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .citation-tag { font-size: 11px; padding: 2px 8px; background: rgba(91,106,245,.18); color: #a0aaff; border-radius: 10px; }
+  .extracted-tag { font-size: 11px; padding: 2px 8px; background: rgba(62,207,142,.12); color: var(--green); border-radius: 10px; }
+  .typing { display: flex; gap: 4px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 2px var(--radius) var(--radius) var(--radius); align-self: flex-start; }
+  .typing span { width: 7px; height: 7px; background: var(--muted); border-radius: 50%; animation: bounce .9s infinite; }
+  .typing span:nth-child(2) { animation-delay: .15s; }
+  .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  #input-bar {
+    padding: 16px 24px; border-top: 1px solid var(--border); background: var(--surface);
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  #user-input {
+    flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    border-radius: var(--radius); padding: 11px 14px; font-size: 14px; resize: none;
+    max-height: 120px; outline: none; font-family: inherit; line-height: 1.4;
+    transition: border-color .2s;
+  }
+  #user-input:focus { border-color: var(--accent); }
+  #send-btn {
+    background: var(--accent); border: none; color: #fff; border-radius: var(--radius);
+    padding: 11px 18px; cursor: pointer; font-size: 15px; transition: background .2s;
+  }
+  #send-btn:hover { background: #4855d4; }
+  #send-btn:disabled { background: var(--border); cursor: not-allowed; }
+
+  .quick-btns { padding: 0 24px 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick-btn {
+    font-size: 12px; padding: 5px 12px; border-radius: 20px; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    transition: border-color .2s, background .2s;
+  }
+  .quick-btn:hover { border-color: var(--accent); background: rgba(91,106,245,.12); }
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<div id="sidebar">
+  <div>
+    <h2 style="margin-bottom:10px">Citizen Profile</h2>
+    <select class="citizen-select" id="citizen-picker"></select>
+  </div>
+
+  <div>
+    <h2 style="margin-bottom:8px">Status</h2>
+    <span id="status-badge" class="status-badge">—</span>
+    <p id="status-summary" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5"></p>
+  </div>
+
+  <div>
+    <h2 style="margin-bottom:8px">Documents</h2>
+    <div id="doc-list"></div>
+  </div>
+
+  <div>
+    <h2 style="margin-bottom:8px">Profile Fields</h2>
+    <div id="field-list"></div>
+  </div>
+</div>
+
+<!-- ── CHAT PANE ── -->
+<div id="chat-pane">
+  <div id="chat-header">
+    <div class="avatar">🤖</div>
+    <div>
+      <div class="title">Citizen Guidance Assistant</div>
+      <div class="sub">Post-Matric Merit-cum-Means Scholarship</div>
+    </div>
+    <span id="mode-badge">offline</span>
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="quick-btns" id="quick-btns">
+    <button class="quick-btn" onclick="quickSend('Which documents have I uploaded?')">📄 My uploads</button>
+    <button class="quick-btn" onclick="quickSend('Which fields are still missing or need review?')">🔍 Missing fields</button>
+    <button class="quick-btn" onclick="quickSend('What files should I upload to fill the remaining fields?')">📤 What to upload</button>
+    <button class="quick-btn" onclick="quickSend('Am I eligible for the scholarship?')">✅ Eligibility</button>
+  </div>
+
+  <div id="input-bar">
+    <textarea id="user-input" rows="1" placeholder="Type your question…" onkeydown="handleKey(event)"></textarea>
+    <button id="send-btn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8000';
+
+// ── mock profiles (same as mock_profiles.json) ──────────────────────────────
+const MOCK_PROFILES = [
+  {
+    citizen_id: 'cit_001',
+    description: 'Aarav Sharma – missing Bonafide Certificate',
+    fields: {
+      full_name:       { value: 'Aarav Sharma',  source_doc: 'aadhaar_id',         confidence: 0.98 },
+      dob:             { value: '2005-04-12',    source_doc: 'aadhaar_id',         confidence: 0.97 },
+      annual_income:   { value: 240000,          source_doc: 'income_certificate', confidence: 0.94 },
+      exam_percentage: { value: 74.5,            source_doc: 'marksheet',          confidence: 0.91 },
+      institution_name:{ value: null,            source_doc: null,                 confidence: 0.0  },
+    },
+    verified_docs: ['aadhaar_id', 'income_certificate', 'marksheet'],
+  },
+  {
+    citizen_id: 'cit_002',
+    description: 'Priya Nair – income exceeds ₹3,00,000',
+    fields: {
+      full_name:       { value: 'Priya Nair',    source_doc: 'aadhaar_id',         confidence: 0.99 },
+      dob:             { value: '2006-08-20',    source_doc: 'aadhaar_id',         confidence: 0.96 },
+      annual_income:   { value: 420000,          source_doc: 'income_certificate', confidence: 0.95 },
+      exam_percentage: { value: 88.0,            source_doc: 'marksheet',          confidence: 0.93 },
+      institution_name:{ value: 'National Institute of Technology', source_doc: 'bonafide_certificate', confidence: 0.92 },
+    },
+    verified_docs: ['aadhaar_id', 'income_certificate', 'marksheet', 'bonafide_certificate'],
+  },
+  {
+    citizen_id: 'cit_003',
+    description: 'Rohan Verma – low-confidence exam percentage',
+    fields: {
+      full_name:       { value: 'Rohan Verma',   source_doc: 'aadhaar_id',         confidence: 0.95 },
+      dob:             { value: '2004-11-03',    source_doc: 'aadhaar_id',         confidence: 0.94 },
+      annual_income:   { value: 180000,          source_doc: 'income_certificate', confidence: 0.90 },
+      exam_percentage: { value: 62.0,            source_doc: 'marksheet',          confidence: 0.72 },
+      institution_name:{ value: 'State Polytechnic College', source_doc: 'bonafide_certificate', confidence: 0.89 },
+    },
+    verified_docs: ['aadhaar_id', 'income_certificate', 'marksheet', 'bonafide_certificate'],
+  },
+];
+
+const ALL_DOCS = ['aadhaar_id', 'income_certificate', 'marksheet', 'bonafide_certificate'];
+
+let currentProfile = MOCK_PROFILES[0];
+let chatHistory   = [];
+
+// ── populate citizen picker ──────────────────────────────────────────────────
+const picker = document.getElementById('citizen-picker');
+MOCK_PROFILES.forEach((p, i) => {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = `${p.citizen_id} — ${p.description}`;
+  picker.appendChild(opt);
+});
+picker.addEventListener('change', () => {
+  currentProfile = MOCK_PROFILES[+picker.value];
+  chatHistory = [];
+  document.getElementById('messages').innerHTML = '';
+  refreshSidebar(null);
+  appendBotMessage(`Switched to **${currentProfile.citizen_id}**. How can I help you?`, [], {});
+});
+
+// ── sidebar rendering ────────────────────────────────────────────────────────
+function refreshSidebar(chatResp) {
+  const uploaded = chatResp ? chatResp.uploaded_docs : currentProfile.verified_docs;
+  const missingDocs = chatResp ? chatResp.missing_docs
+      : ALL_DOCS.filter(d => !currentProfile.verified_docs.includes(d));
+  const missingFields = chatResp ? chatResp.missing_fields : [];
+  const reviewFields  = chatResp ? chatResp.fields_needing_review : [];
+  const status        = chatResp ? chatResp.preliminary_status : '—';
+  const mode          = chatResp ? chatResp.mode : 'offline';
+
+  document.getElementById('mode-badge').textContent = mode;
+
+  // status badge
+  const badge = document.getElementById('status-badge');
+  badge.textContent = status.replace('_', ' ');
+  badge.className = `status-badge badge-${status}`;
+
+  // docs
+  const docList = document.getElementById('doc-list');
+  docList.innerHTML = ALL_DOCS.map(doc => {
+    const ok = uploaded.includes(doc);
+    return `<div class="doc-row">
+      <span class="dot ${ok ? 'dot-ok' : 'dot-miss'}"></span>
+      <div>
+        <div class="doc-label">${doc.replace(/_/g,' ')}</div>
+        <div class="doc-sub">${ok ? '✔ verified' : '✘ not uploaded'}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // fields
+  const fieldList = document.getElementById('field-list');
+  const fields = chatResp
+    ? Object.entries(currentProfile.fields)
+    : Object.entries(currentProfile.fields);
+
+  fieldList.innerHTML = fields.map(([fname, fobj]) => {
+    const isMissing = missingFields.includes(fname);
+    const needsRev  = reviewFields.includes(fname);
+    const isChatFilled = fobj.source_doc === 'citizen_chat';
+    let pillClass = 'pill-ok', pillTxt = 'verified';
+    if (isChatFilled) { pillClass = 'pill-chat'; pillTxt = 'from chat'; }
+    else if (isMissing)   { pillClass = 'pill-miss';   pillTxt = 'missing'; }
+    else if (needsRev)    { pillClass = 'pill-review';  pillTxt = 'low conf'; }
+    const displayVal = fobj.value !== null && fobj.value !== undefined
+      ? String(fobj.value) : '—';
+    return `<div class="field-row">
+      <span style="color:var(--muted);font-size:12px">${fname.replace(/_/g,' ')}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="field-val" title="${displayVal}">${displayVal}</span>
+        <span class="pill ${pillClass}">${pillTxt}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── chat helpers ─────────────────────────────────────────────────────────────
+function appendBotMessage(text, citations, extracted) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+
+  let extraHTML = '';
+  if (citations && citations.length) {
+    extraHTML += `<div class="citation-row">${citations.map(c =>
+      `<span class="citation-tag">📌 ${c}</span>`).join('')}</div>`;
+  }
+  if (extracted && Object.keys(extracted).length) {
+    extraHTML += `<div class="citation-row">${Object.entries(extracted).map(([k,v]) =>
+      `<span class="extracted-tag">✅ Captured: ${k.replace(/_/g,' ')} = ${v}</span>`).join('')}</div>`;
+  }
+
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-bubble">
+      ${text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}
+      ${extraHTML}
+    </div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function appendUserMessage(text) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `<div class="msg-avatar">👤</div>
+    <div class="msg-bubble">${text}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.id = 'typing-indicator';
+  div.className = 'typing';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+// ── send message ─────────────────────────────────────────────────────────────
+async function sendMessage() {
+  const input = document.getElementById('user-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  appendUserMessage(text);
+  chatHistory.push({ role: 'user', content: text });
+  showTyping();
+
+  try {
+    const res = await fetch(`${API}/p3/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: text,
+        profile: currentProfile,
+        history: chatHistory.slice(-10),
+        use_llm: true,
+      }),
+    });
+    const data = await res.json();
+    hideTyping();
+
+    const chatData = data.chat;
+    // merge extracted fields back into currentProfile state
+    if (data.updated_profile) {
+      currentProfile = data.updated_profile;
+    }
+
+    appendBotMessage(chatData.reply, chatData.citations, chatData.extracted_fields);
+    chatHistory.push({ role: 'assistant', content: chatData.reply });
+    refreshSidebar(chatData);
+
+    document.getElementById('status-summary').textContent = chatData.reply.slice(0, 160) + (chatData.reply.length > 160 ? '…' : '');
+  } catch (err) {
+    hideTyping();
+    appendBotMessage('⚠️ Could not reach the API server. Make sure it is running: `python -m p3_guidance.server`', [], {});
+  }
+
+  document.getElementById('send-btn').disabled = false;
+  input.focus();
+}
+
+function quickSend(txt) {
+  document.getElementById('user-input').value = txt;
+  sendMessage();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  const ta = e.target;
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
+}
+
+// ── init ─────────────────────────────────────────────────────────────────────
+refreshSidebar(null);
+appendBotMessage(
+  `Hello! I'm your Scholarship Guidance Assistant. I can help you with:\n\n` +
+  `• Which documents you've uploaded or still need to upload\n` +
+  `• Which fields are unverified or need review\n` +
+  `• What files to upload to fill those fields\n• Eligibility checks\n\nWhat would you like to know?`,
+  [], {}
+);
+</script>
+</body>
+</html>
