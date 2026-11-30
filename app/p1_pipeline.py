@@ -24,8 +24,7 @@ if os.name == "nt":      # your Windows laptop
     POPPLER_PATH = r"C:\Users\Santosh\Downloads\Release-26.09.0-0\poppler-26.09.0\Library\bin"
 else:                    # the server (Linux), where both are on PATH
     POPPLER_PATH = None
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-POPPLER_PATH = r"C:\Users\Santosh\Downloads\Release-26.09.0-0\poppler-26.09.0\Library\bin"
+
 SECRET = b"change-me-hackathon-key"
 REVIEW_THRESHOLD = 0.80
 OCR_LANG = "eng"
