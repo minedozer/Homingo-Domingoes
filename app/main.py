@@ -2,6 +2,7 @@ import secrets, time, threading, os, re, difflib, json, hashlib, hmac
 from pathlib import Path
 from fastapi import FastAPI, Header, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from docstore import save_document, get_documents, get_all_documents, update_document
 from extractor import extract_fields, TYPE_MAP
@@ -214,7 +215,7 @@ def process_document(record, citizen):
 
 @app.get("/")
 def home():
-    return {"message": "Server is running"}
+    return FileResponse("index.html")
 
 
 @app.post("/login")
