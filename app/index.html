@@ -801,6 +801,43 @@
     setMode(!signupMode);
   });
 
+async function approveScheme(id, button) {
+    if (!confirm("Approve this scheme? It will become available to citizens.")) {
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Approving...";
+
+    try {
+        const res = await fetch(
+            API + "/officer/schemes/" + encodeURIComponent(id) + "/approve",
+            {
+                method: "POST",
+                headers: authHeader()
+            }
+        );
+
+        if (!res.ok) {
+            const error = await res.text();
+            throw new Error(`HTTP ${res.status}: ${error}`);
+        }
+
+        alert("Scheme approved successfully!");
+
+        await loadPendingSchemes();
+        await loadSchemeList();
+
+    } catch (err) {
+        console.error("Approval failed:", err);
+        alert("Could not approve scheme: " + err.message);
+
+        button.disabled = false;
+        button.textContent = "Approve";
+    }
+}
+
+
 async function loadPendingSchemes() {
     const container = document.getElementById("pendingSchemeList");
     if (!container) return;
