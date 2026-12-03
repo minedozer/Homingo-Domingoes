@@ -1154,7 +1154,11 @@ async function loadPendingSchemes() {
       headers: { "Content-Type": "application/json", ...authHeader() },
       body: JSON.stringify({ name: name, policy_text: text })
     });
-    if (!res.ok) { out.innerHTML = "<p class='error'>Could not generate rules from this text.</p>"; return; }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      out.innerHTML = `<p class='error'>${esc(typeof err.detail === "string" ? err.detail : "Could not generate rules from this text.")}</p>`;
+      return;
+    }
     const s = await res.json();
   
     loadSchemeList();

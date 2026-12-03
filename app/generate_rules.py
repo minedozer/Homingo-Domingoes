@@ -1,15 +1,24 @@
 """P2 deliverables 5 and 6: the LLM step plus validation.
 generate_rules(scheme_name, policy_text) -> SchemeRules (status: pending_review)
 
-Setup:  pip install google-genai     and set the GEMINI_API_KEY environment variable.
+Setup:  set the GEMINI_API_KEY environment variable. No SDK needed: this calls the same
+Gemini web endpoint (v1beta) that the P3 chatbot uses, so if the chatbot works, this works.
+
+Optional: set SCHEME_MODEL to try a specific model first.
 """
 import glob
 import json
-import time
+import os
 import random
+import time
+import urllib.error
+import urllib.request
 
 ALLOWED_OPS = {"==", "!=", "<", "<=", ">", ">=", "in", "between"}
-MODEL = "gemini-flash-latest"  # check AI Studio / Google docs for the current model name
+
+# Tried in order. A 404 or a model that stays overloaded moves on to the next one.
+MODELS = list(dict.fromkeys(m for m in (
+    os.environ.get("SCHEME_MODEL"), "gemini-flash-latest", "gemini-2.5-flash") if m))
 
 SYSTEM = """You convert government scheme policy text into a JSON rules file.
 
@@ -19,7 +28,8 @@ Rules for your output:
 - Every eligibility condition becomes one entry in "conditions" with:
   id (r1, r2, ...), field, op, value, source.
 - op must be one of: ==, !=, <, <=, >, >=, in, between
-- For a range with a lower and an upper limit (e.g. age 17 to 25), use ONE condition with op "between" and value [min, max]. Never split a range into two conditions.
+- For a range with a lower and an upper limit (e.g. age 17 to 25), use ONE condition with
+  op "between" and value [min, max]. Never split a range into two conditions.
 - Write exclusions as conditions that must be TRUE to qualify
   (e.g. "income tax payers are excluded" -> pays_income_tax == false).
 - "source" must say where in the policy text the rule comes from.
@@ -70,10 +80,47 @@ def validate_rules(rules, allowed_fields=None):
     return problems
 
 
-def generate_rules(scheme_name, policy_text, allowed_fields=None):
-    from google import genai  # imported here so validation works without the SDK
-    from google.genai import types
+def _call_model(model, system, user_message, key):
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    payload = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": user_message}]}],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return data["candidates"][0]["content"]["parts"][0]["text"]
 
+
+def _generate_text(system, user_message):
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not key:
+        raise RuntimeError("GEMINI_API_KEY is not set")
+    last = None
+    for model in MODELS:
+        for attempt in range(4):
+            try:
+                return _call_model(model, system, user_message, key)
+            except urllib.error.HTTPError as e:
+                body = e.read().decode("utf-8", errors="replace")[:300]
+                last = RuntimeError(f"{model}: HTTP {e.code} {body}")
+                if e.code == 404:
+                    break                                   # model not available: next model
+                if e.code not in (429, 500, 502, 503, 504):
+                    raise last                              # bad key, bad request: no point retrying
+            except (urllib.error.URLError, TimeoutError, KeyError, IndexError) as e:
+                last = RuntimeError(f"{model}: {type(e).__name__} {e}")
+            if attempt < 3:
+                delay = (2 ** attempt) * 2 + random.uniform(0, 1)
+                print(f"Gemini ({model}) not ready: {last}. Retrying in {delay:.1f}s...")
+                time.sleep(delay)
+        print(f"Giving up on {model}, trying the next model if there is one.")
+    raise last or RuntimeError("No Gemini model could be reached")
+
+
+def generate_rules(scheme_name, policy_text, allowed_fields=None):
     system = SYSTEM
     if allowed_fields:
         system += "\n\nAllowed field names: " + ", ".join(allowed_fields)
@@ -85,44 +132,9 @@ def generate_rules(scheme_name, policy_text, allowed_fields=None):
         f"POLICY TEXT:\n{policy_text}"
     )
 
-    client = genai.Client(http_options=types.HttpOptions(api_version="v1beta"))
-
-    response = None
-    max_attempts = 3
-
-    for attempt in range(max_attempts):
-        try:
-            response = client.models.generate_content(
-                model=MODEL,
-                contents=user_message,
-                config=types.GenerateContentConfig(
-                    system_instruction=system,
-                    response_mime_type="application/json",
-                ),
-            )
-            break
-
-        except Exception as e:
-            code = getattr(e, "code", None)
-
-            if code not in (429, 500, 502, 503, 504):
-                raise
-
-            if attempt == max_attempts - 1:
-                raise
-
-            delay = (2 ** attempt) + random.uniform(0, 0.5)
-            print(
-                f"Gemini temporarily unavailable. "
-                f"Retrying in {delay:.1f}s..."
-            )
-            time.sleep(delay)
-
-    if response is None or not response.text:
+    text = (_generate_text(system, user_message) or "").strip()
+    if not text:
         raise ValueError("Gemini returned an empty response")
-
-    text = response.text.strip()
-
     text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
 
     rules = json.loads(text)  # raises an error if Gemini returned bad JSON

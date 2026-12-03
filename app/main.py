@@ -428,7 +428,7 @@ def create_scheme(data: SchemeUpload, authorization: str = Header(None)):
         return add_scheme(data.name.strip(), converted["description"], converted["rules"], status="pending_review")
     except Exception as e:
         print("Scheme conversion failed:", e)
-        raise HTTPException(status_code=422, detail="Could not turn this policy into rules")
+        raise HTTPException(status_code=422, detail="Could not turn this policy into rules: " + str(e)[:250])
 @app.get("/officer/schemes")
 def officer_schemes(authorization: str = Header(None)):
     require_officer(authorization)
