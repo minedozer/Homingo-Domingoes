@@ -18,7 +18,8 @@ Rules for your output:
 - Use exactly the same keys and style as the examples.
 - Every eligibility condition becomes one entry in "conditions" with:
   id (r1, r2, ...), field, op, value, source.
-- op must be one of: ==, !=, <, <=, >, >=, in
+- op must be one of: ==, !=, <, <=, >, >=, in, between
+- For a range with a lower and an upper limit (e.g. age 17 to 25), use ONE condition with op "between" and value [min, max]. Never split a range into two conditions.
 - Write exclusions as conditions that must be TRUE to qualify
   (e.g. "income tax payers are excluded" -> pays_income_tax == false).
 - "source" must say where in the policy text the rule comes from.
