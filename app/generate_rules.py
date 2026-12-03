@@ -5,6 +5,8 @@ Setup:  pip install google-genai     and set the GEMINI_API_KEY environment vari
 """
 import glob
 import json
+import time
+import random
 
 ALLOWED_OPS = {"==", "!=", "<", "<=", ">", ">=", "in"}
 MODEL = "gemini-3.5-flash"  # check AI Studio / Google docs for the current model name
