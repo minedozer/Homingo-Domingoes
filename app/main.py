@@ -324,7 +324,7 @@ def extracted(authorization: str = Header(None)):
 def recover_documents():
     """On every start, re-read documents that are stuck, failed, empty or from an older version."""
     for d in get_all_documents():
-        if d.get("citizen_id") not in CITIZENS or not os.path.exists(d["path"]):
+        if d.get("citizen_id") not in CITIZENS or not ensure_local(d["path"]):
             continue
         fields = d.get("fields", [])
         stale = (d["status"] != "done" or not fields
