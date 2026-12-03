@@ -9,7 +9,7 @@ import time
 import random
 
 ALLOWED_OPS = {"==", "!=", "<", "<=", ">", ">=", "in"}
-MODEL = "gemini-3.5-flash"  # check AI Studio / Google docs for the current model name
+MODEL = "gemini-flash-latest"  # check AI Studio / Google docs for the current model name
 
 SYSTEM = """You convert government scheme policy text into a JSON rules file.
 
