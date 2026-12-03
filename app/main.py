@@ -45,23 +45,16 @@ ACCOUNT_DATA = {}  # what gets saved in accounts.json
 
 
 def load_accounts():
-    if not ACCOUNTS_FILE.exists():
-        return
-    try:
-        data = json.loads(ACCOUNTS_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        print("accounts.json unreadable, ignoring it")
-        return
-    for uid, a in data.items():
-        ACCOUNT_DATA[uid] = a
+    ACCOUNT_DATA.clear()
+    ACCOUNT_DATA.update(storage.load("accounts", {}))
+    for uid, a in ACCOUNT_DATA.items():
         USERS[uid] = {"password_hash": a["password_hash"], "role": "citizen"}
         CITIZENS[uid] = {"name": a["name"]}
 
 
 def save_accounts():
-    ACCOUNTS_FILE.write_text(json.dumps(ACCOUNT_DATA, indent=2), encoding="utf-8")
-
-
+    storage.save("accounts", ACCOUNT_DATA)
+    
 load_accounts()
 class LoginData(BaseModel):
     user_id: str
