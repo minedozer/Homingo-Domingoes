@@ -486,6 +486,7 @@
       </div>`;
     restoreTab(["review", "apps", "addscheme"], "review");
   }
+    loadSchemeList();
 
    async function handleReviewClick(e) {
     const action = e.target.dataset ? e.target.dataset.action : null;
