@@ -9,7 +9,7 @@ import time
 import random
 
 ALLOWED_OPS = {"==", "!=", "<", "<=", ">", ">=", "in"}
-MODEL = "gemini-flash-latest"  # check AI Studio / Google docs for the current model name
+MODEL = "gemini-3.5-flash"  # check AI Studio / Google docs for the current model name
 
 SYSTEM = """You convert government scheme policy text into a JSON rules file.
 
@@ -82,7 +82,7 @@ def generate_rules(scheme_name, policy_text, allowed_fields=None):
         f"POLICY TEXT:\n{policy_text}"
     )
 
-    client = genai.Client()
+    client = genai.Client(http_options=types.HttpOptions(api_version="v1beta"))
 
     response = None
     max_attempts = 3
