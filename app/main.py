@@ -190,6 +190,7 @@ def process_document(record, citizen):
     """Runs in the background after upload. Safe to be slow or to fail."""
     decided = record.get("review_status") in ("approved", "rejected", "more_info")
     try:
+        ensure_local(record["path"])
         if SIMULATE_DELAY:
             time.sleep(SIMULATE_DELAY)
         fields = extract_fields(record, citizen)       # <- P1's function
