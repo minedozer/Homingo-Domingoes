@@ -408,6 +408,23 @@ def create_scheme(data: SchemeUpload, authorization: str = Header(None)):
     except Exception as e:
         print("Scheme conversion failed:", e)
         raise HTTPException(status_code=422, detail="Could not turn this policy into rules")
+@app.get("/officer/schemes")
+def officer_schemes(authorization: str = Header(None)):
+    require_officer(authorization)
+    return all_schemes()
+
+
+@app.post("/officer/schemes/{scheme_id}/approve")
+def approve_scheme_route(
+    scheme_id: str,
+    authorization: str = Header(None)
+):
+    require_officer(authorization)
+
+    if not approve_scheme(scheme_id):
+        raise HTTPException(status_code=404, detail="Scheme not found")
+
+    return {"ok": True, "message": "Scheme approved"}
 @app.delete("/officer/schemes/{scheme_id}")
 def remove_scheme(scheme_id: str, authorization: str = Header(None)):
     require_officer(authorization)
