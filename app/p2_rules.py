@@ -3,6 +3,7 @@ Schemes live in schemes.json so officers can add new ones (see scheme_converter.
 import json, re
 from pathlib import Path
 import checker
+import storage
 
 # P1's scheme uses two operators P2's checker does not know yet; add them here
 checker.OPS["between"] = lambda actual, t: t[0] <= actual <= t[1]
@@ -38,10 +39,15 @@ DEFAULT = {
 
 
 def _load():
-    if not FILE.exists():
-        FILE.write_text(json.dumps(DEFAULT, indent=2), encoding="utf-8")
-    return json.loads(FILE.read_text(encoding="utf-8"))
+    schemes = storage.load("schemes", None)
+    if schemes is None:
+        schemes = DEFAULT
+        storage.save("schemes", schemes)
+    return schemes
 
+
+def _save(schemes):
+    storage.save("schemes", schemes)
 
 def list_schemes():
     return [{"id": k, "name": v["name"], "description": v["description"]} for k, v in _load().items()]
