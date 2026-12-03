@@ -58,6 +58,8 @@ def validate_rules(rules, allowed_fields=None):
             problems.append(f"condition {i}: bad op {c.get('op')!r}")
         if c.get("op") == "in" and not isinstance(c.get("value"), list):
             problems.append(f"condition {i}: 'in' needs a list value")
+        if c.get("op") == "between" and not (isinstance(c.get("value"), list) and len(c["value"]) == 2):
+            problems.append(f"condition {i}: 'between' needs a [min, max] list")
         if c.get("id") in seen:
             problems.append(f"condition {i}: duplicate id {c.get('id')!r}")
         seen.add(c.get("id"))
