@@ -82,16 +82,44 @@ def generate_rules(scheme_name, policy_text, allowed_fields=None):
         f"POLICY TEXT:\n{policy_text}"
     )
 
-    client = genai.Client()  # reads GEMINI_API_KEY from the environment
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=user_message,
-        config=types.GenerateContentConfig(
-            system_instruction=system,
-            response_mime_type="application/json",  # ask Gemini for JSON only
-        ),
-    )
+    client = genai.Client()
+
+    response = None
+    max_attempts = 3
+
+    for attempt in range(max_attempts):
+        try:
+            response = client.models.generate_content(
+                model=MODEL,
+                contents=user_message,
+                config=types.GenerateContentConfig(
+                    system_instruction=system,
+                    response_mime_type="application/json",
+                ),
+            )
+            break
+
+        except Exception as e:
+            code = getattr(e, "code", None)
+
+            if code not in (429, 500, 502, 503, 504):
+                raise
+
+            if attempt == max_attempts - 1:
+                raise
+
+            delay = (2 ** attempt) + random.uniform(0, 0.5)
+            print(
+                f"Gemini temporarily unavailable. "
+                f"Retrying in {delay:.1f}s..."
+            )
+            time.sleep(delay)
+
+    if response is None or not response.text:
+        raise ValueError("Gemini returned an empty response")
+
     text = response.text.strip()
+
     text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
 
     rules = json.loads(text)  # raises an error if Gemini returned bad JSON
