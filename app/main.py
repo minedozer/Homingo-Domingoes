@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from docstore import save_document, get_documents, get_all_documents, update_document
 from extractor import extract_fields, TYPE_MAP
-from p2_rules import list_schemes, decide, add_scheme
+from p2_rules import list_schemes, decide, add_scheme, delete_scheme
 from scheme_converter import policy_to_rules
 
 app = FastAPI()
