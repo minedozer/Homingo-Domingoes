@@ -1102,7 +1102,10 @@ async function loadPendingSchemes() {
                     `<li>${esc(c.id)}: ${esc(c.field)} ${esc(c.op)} ${esc(JSON.stringify(c.value))}
                      <span class="conf-text">(${esc(c.source || "")})</span></li>`).join("")}</ul>
                 <p class="conf-text">Documents required: ${esc(((s.rules && s.rules.docs_required) || []).join(", "))}</p>
-                <button data-approvescheme="${esc(s.id)}">Approve</button>
+                <div class="actions">
+                    <button data-approvescheme="${esc(s.id)}">Approve</button>
+                    <button class="btn-red" data-delscheme="${esc(s.id)}">Delete</button>
+                </div>
             </div>
         `).join("");
 

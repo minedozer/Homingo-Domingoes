@@ -1,4 +1,5 @@
 import secrets, time, threading, os, re, difflib, json, hashlib, hmac
+from datetime import date, datetime
 from pathlib import Path
 from fastapi import FastAPI, Header, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
@@ -145,6 +146,20 @@ def require_officer(authorization):
         raise HTTPException(status_code=403, detail="Officers only")
     return uid
 
+def age_from_dob(dob):
+    """Whole years from a date of birth like 2005-04-12, 12/04/2005 or 12-04-2005. None if unreadable."""
+    s = str(dob).strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y"):
+        try:
+            born = datetime.strptime(s, fmt).date()
+        except ValueError:
+            continue
+        today = date.today()
+        age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+        return age if 0 <= age < 120 else None
+    return None
+
+
 def profile_for(uid):
     prof = {"name": display_name(uid), "confidence": {}, "documents": []}
     for d in usable_docs(uid):
@@ -157,6 +172,11 @@ def profile_for(uid):
             if f["confidence"] >= prof["confidence"].get(k, 0):
                 prof[k] = f["value"]
                 prof["confidence"][k] = f["confidence"]
+    if "age" not in prof and "dob" in prof:      # rules often ask for age, documents give a date of birth
+        age = age_from_dob(prof["dob"])
+        if age is not None:
+            prof["age"] = age
+            prof["confidence"]["age"] = prof["confidence"].get("dob", 0)
     for d in get_documents(uid):
         if (d.get("status") == "done" and d.get("review_status") != "rejected"
                 and doc_unresolved_mismatch(d)):
