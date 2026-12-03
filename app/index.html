@@ -1090,15 +1090,19 @@ async function loadPendingSchemes() {
         const pending = schemes.filter(s => s.status === "pending_review");
 
         if (pending.length === 0) {
-            container.innerHTML = '<div class="step">No pending schemes.</div>';
+            container.innerHTML = '<div class="conf-text">No pending schemes.</div>';
             return;
         }
 
         container.innerHTML = pending.map(s => `
-            <div class="scheme-item">
-                <h3>${s.name}</h3>
-                <p>${s.description || ""}</p>
-                <button data-approvescheme="${s.id}">Approve</button>
+            <div class="scheme-item" style="padding:12px 0;border-bottom:1px solid var(--border)">
+                <h3>${esc(s.name)}</h3>
+                <p class="conf-text">${esc(s.description || "")}</p>
+                <ul class="reasons">${((s.rules && s.rules.conditions) || []).map(c =>
+                    `<li>${esc(c.id)}: ${esc(c.field)} ${esc(c.op)} ${esc(JSON.stringify(c.value))}
+                     <span class="conf-text">(${esc(c.source || "")})</span></li>`).join("")}</ul>
+                <p class="conf-text">Documents required: ${esc(((s.rules && s.rules.docs_required) || []).join(", "))}</p>
+                <button data-approvescheme="${esc(s.id)}">Approve</button>
             </div>
         `).join("");
 
@@ -1151,6 +1155,7 @@ async function loadPendingSchemes() {
     const s = await res.json();
   
     loadSchemeList();
+    loadPendingSchemes();
     out.innerHTML = `<div class="crosscheck">Rules generated and submitted for officer approval. Review them below before approval:</div>
       <ul class="reasons">${s.rules.conditions.map(c =>
         `<li>${esc(c.id)}: ${esc(c.field)} ${esc(c.op)} ${esc(JSON.stringify(c.value))}
