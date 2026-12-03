@@ -75,3 +75,9 @@ def add_scheme(name, description, rules):
     schemes[sid] = {"name": name, "description": description, "rules": rules}
     FILE.write_text(json.dumps(schemes, indent=2), encoding="utf-8")
     return {"id": sid, **schemes[sid]}
+def delete_scheme(scheme_id):
+    schemes = _load()
+    if scheme_id not in schemes:
+        raise KeyError(scheme_id)
+    del schemes[scheme_id]
+    FILE.write_text(json.dumps(schemes, indent=2), encoding="utf-8")
