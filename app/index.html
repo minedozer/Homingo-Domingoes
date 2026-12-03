@@ -787,6 +787,27 @@
     e.preventDefault();
     setMode(!signupMode);
   });
+  async function loadSchemeList() {
+    const box = document.getElementById("schemelist");
+    if (!box) return;
+    const res = await fetch(API + "/schemes", { headers: authHeader() });
+    if (!res.ok) { box.innerHTML = "<p class='error'>Could not load schemes.</p>"; return; }
+    const list = await res.json();
+    box.innerHTML = list.length ? list.map(s => `
+      <div class="done-row">
+        <span><b>${esc(s.name)}</b><div class="conf-text">${esc(s.description)}</div></span>
+        <button class="btn-red" data-delscheme="${esc(s.id)}">Delete</button>
+      </div>`).join("") : `<div class="empty">No schemes.</div>`;
+  }
+
+  document.getElementById("content").addEventListener("click", async e => {
+    const id = e.target.dataset ? e.target.dataset.delscheme : null;
+    if (!id) return;
+    if (!confirm("Delete this scheme? Citizens will no longer be checked against it.")) return;
+    const res = await fetch(API + "/officer/schemes/" + encodeURIComponent(id),
+                            { method: "DELETE", headers: authHeader() });
+    if (res.ok) { showOfficer(); } else { alert("Could not delete the scheme."); }
+  });
   document.getElementById("loginbtn").addEventListener("click", login);
   document.getElementById("logoutbtn").addEventListener("click", logout);
   document.getElementById("pw").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
