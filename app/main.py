@@ -413,3 +413,11 @@ def create_scheme(data: SchemeUpload, authorization: str = Header(None)):
     except Exception as e:
         print("Scheme conversion failed:", e)
         raise HTTPException(status_code=422, detail="Could not turn this policy into rules")
+@app.delete("/officer/schemes/{scheme_id}")
+def remove_scheme(scheme_id: str, authorization: str = Header(None)):
+    require_officer(authorization)
+    try:
+        delete_scheme(scheme_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Scheme not found")
+    return {"ok": True}
