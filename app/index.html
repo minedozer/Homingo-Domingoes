@@ -480,12 +480,16 @@
           <textarea id="schemetext" rows="5" placeholder="Paste the policy text here"></textarea>
           <button id="addschemebtn">Generate rules</button>
           <div id="schemeout"></div>
+          <h2 class="section-title">Pending scheme approvals</h2>
+          <p class="section-sub">Review AI-generated rules before making a scheme available to citizens.</p>
+          <div class="card" id="pendingSchemeList"><div class="step">Loading pending schemes...</div></div>
         <h2 class="section-title">Existing schemes</h2>
         <div class="card" id="schemelist"></div>
         </div>
       </div>`;
     restoreTab(["review", "apps", "addscheme"], "review");
     loadSchemeList();
+    loadPendingSchemes();
   }
 
 
@@ -803,6 +807,12 @@
   }
 
   document.getElementById("content").addEventListener("click", async e => {
+    const approveId = e.target.dataset ? e.target.dataset.approvescheme : null;
+    if (approveId) {
+      await approveScheme(approveId, e.target);
+      return;
+    }
+
     const id = e.target.dataset ? e.target.dataset.delscheme : null;
     if (!id) return;
     if (!confirm("Delete this scheme? Citizens will no longer be checked against it.")) return;
@@ -823,8 +833,9 @@
     });
     if (!res.ok) { out.innerHTML = "<p class='error'>Could not generate rules from this text.</p>"; return; }
     const s = await res.json();
+    await loadPendingSchemes();
     loadSchemeList();
-    out.innerHTML = `<div class="crosscheck">Scheme added. Check the generated rules:</div>
+    out.innerHTML = `<div class="crosscheck">Rules generated and submitted for officer approval. Review them below before approval:</div>
       <ul class="reasons">${s.rules.conditions.map(c =>
         `<li>${esc(c.id)}: ${esc(c.field)} ${esc(c.op)} ${esc(JSON.stringify(c.value))}
          <span class="conf-text">(${esc(c.source || "")})</span></li>`).join("")}</ul>
