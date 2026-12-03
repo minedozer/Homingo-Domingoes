@@ -1,10 +1,11 @@
-import json, time, base64, re, threading, uuid
+import time, base64, re, threading, uuid
 from pathlib import Path
+import storage
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
-INDEX = UPLOAD_DIR / "index.json"
 LOCK = threading.Lock()
+KEY = "docs_index"
 
 DEFAULTS = {
     "status": "processing",
@@ -16,22 +17,18 @@ DEFAULTS = {
     "attempts": 0,
 }
 
+ensure_local = storage.ensure_local   # main.py calls this before reading a file
+
 
 def _save(records):
-    INDEX.write_text(json.dumps(records, indent=2), encoding="utf-8")
+    storage.save(KEY, records)
 
 
 def _load():
-    """Reads the index and repairs old or damaged records instead of crashing."""
-    if not INDEX.exists():
-        return []
-    try:
-        records = json.loads(INDEX.read_text(encoding="utf-8"))
-    except Exception:
-        # unreadable index: keep a backup and start fresh
-        INDEX.rename(UPLOAD_DIR / f"index_broken_{int(time.time())}.json")
-        return []
-
+    """Reads the index and repairs old records instead of crashing."""
+    records = storage.load(KEY, [])
+    if not isinstance(records, list):
+        records = []
     changed = False
     for r in records:
         if not r.get("id"):
@@ -51,14 +48,16 @@ def save_document(citizen_id, doc_type, filename, data_base64):
     folder = UPLOAD_DIR / citizen_id
     folder.mkdir(exist_ok=True)
     path = folder / f"{int(time.time())}_{safe}"
-    path.write_bytes(base64.b64decode(data_base64))
+    raw = base64.b64decode(data_base64)
+    path.write_bytes(raw)
+    storage.put_file(path.as_posix(), raw)      # copy kept in the database
 
     record = {
         "id": uuid.uuid4().hex[:8],
         "citizen_id": citizen_id,
         "doc_type": doc_type,
         "filename": filename,
-        "path": str(path),
+        "path": path.as_posix(),
         "uploaded_at": int(time.time()),
         **{k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULTS.items()},
     }

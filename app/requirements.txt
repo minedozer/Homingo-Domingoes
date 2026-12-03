@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+pytesseract
+pillow
+pdf2image
+psycopg[binary]
+google-genai
