@@ -425,23 +425,7 @@ def approve_scheme_route(
         raise HTTPException(status_code=404, detail="Scheme not found")
 
     return {"ok": True, "message": "Scheme approved"}
-@app.get("/officer/schemes")
-def officer_schemes(authorization: str = Header(None)):
-    require_officer(authorization)
-    return all_schemes()
 
-
-@app.post("/officer/schemes/{scheme_id}/approve")
-def approve_scheme_route(
-    scheme_id: str,
-    authorization: str = Header(None)
-):
-    require_officer(authorization)
-
-    if not approve_scheme(scheme_id):
-        raise HTTPException(status_code=404, detail="Scheme not found")
-
-    return {"ok": True}
 @app.delete("/officer/schemes/{scheme_id}")
 def remove_scheme(scheme_id: str, authorization: str = Header(None)):
     require_officer(authorization)
