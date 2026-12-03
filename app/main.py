@@ -6,7 +6,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from docstore import save_document, get_documents, get_all_documents, update_document
 from extractor import extract_fields, TYPE_MAP
-from p2_rules import list_schemes, decide
+from p2_rules import list_schemes, decide, add_scheme
+from scheme_converter import policy_to_rules
 
 app = FastAPI()
 
@@ -398,3 +399,17 @@ def signup(data: SignupData):
     token = secrets.token_hex(16)
     SESSIONS[token] = uid
     return {"token": token, "role": "citizen", "name": name}
+class SchemeUpload(BaseModel):
+    name: str
+    policy_text: str
+
+
+@app.post("/officer/schemes")
+def create_scheme(data: SchemeUpload, authorization: str = Header(None)):
+    require_officer(authorization)
+    try:
+        converted = policy_to_rules(data.policy_text, data.name.strip())
+        return add_scheme(data.name.strip(), converted["description"], converted["rules"])
+    except Exception as e:
+        print("Scheme conversion failed:", e)
+        raise HTTPException(status_code=422, detail="Could not turn this policy into rules")
