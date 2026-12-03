@@ -256,6 +256,38 @@
   .pf-item .src { font-size: 11px; color: var(--muted); margin-top: 6px; }
   .pf-item .bar { height: 6px; margin-top: 8px; }
   @media (max-width: 560px) { .pf-grid { grid-template-columns: 1fr; } }
+
+  /* Assistant tab (all classes prefixed ai-) */
+  .ai-top { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; }
+  .ai-top select { margin-bottom: 0; }
+  .ai-top .badge { font-size: 13px; padding: 8px 14px; }
+  .ai-summary { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .ai-details { margin-top: 14px; }
+  .ai-details summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--brand-dark); }
+  .ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; }
+  .ai-grid h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .ai-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .ai-row:last-child { border-bottom: none; }
+  .ai-row .ai-val { font-weight: 600; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ai-row .chip { margin-left: 6px; }
+  .chip.info { background: #e8edff; color: var(--brand-dark); }
+  .card.ai-chat { padding: 0; overflow: hidden; }
+  .ai-messages { height: 420px; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #fafbff; scroll-behavior: smooth; }
+  .ai-msg { max-width: 85%; padding: 11px 15px; border-radius: 14px; font-size: 14px; line-height: 1.55; animation: rise 0.25s ease both; word-break: break-word; }
+  .ai-bot { align-self: flex-start; background: white; border: 1px solid var(--border); border-top-left-radius: 4px; }
+  .ai-user { align-self: flex-end; color: white; border-top-right-radius: 4px; background: linear-gradient(100deg, var(--brand), var(--brand-2)); }
+  .ai-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .ai-typing { align-self: flex-start; display: flex; gap: 4px; padding: 12px 15px; background: white; border: 1px solid var(--border); border-radius: 14px; border-top-left-radius: 4px; }
+  .ai-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: ai-bounce 0.9s infinite; }
+  .ai-typing span:nth-child(2) { animation-delay: 0.15s; }
+  .ai-typing span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes ai-bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+  .ai-quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; }
+  .ai-quick button { padding: 6px 13px; font-size: 13px; border-radius: 999px; }
+  .ai-inputbar { display: flex; gap: 10px; align-items: flex-end; padding: 14px 16px 8px; }
+  .ai-inputbar textarea { margin-bottom: 0; resize: none; max-height: 120px; }
+  .ai-mode { padding: 0 18px 12px; font-size: 11px; color: var(--muted); }
+  @media (max-width: 560px) { .ai-grid { grid-template-columns: 1fr; } .ai-top { grid-template-columns: 1fr; } .ai-msg { max-width: 94%; } }
   /* Mobile */
   @media (max-width: 560px) {
     .fields { grid-template-columns: 1fr; }
@@ -574,10 +606,33 @@
 
           <div class="tab-panel" data-panel="assistant">
             <h2 class="section-title">Assistant</h2>
-            <p class="section-sub">Ask questions about schemes and your results.</p>
+            <p class="section-sub">Ask about a scheme, your documents and what is still missing.</p>
             <div class="card">
-              <div class="empty">The assistant is coming soon.</div>
-              <input type="text" placeholder="Ask about a scheme..." disabled>
+              <div class="ai-top">
+                <div><label class="field">Scheme</label><select id="ai-scheme"></select></div>
+                <div><label class="field">Your status</label><span id="ai-badge" class="badge">-</span></div>
+              </div>
+              <details class="ai-details">
+                <summary>Documents and details</summary>
+                <div class="ai-grid">
+                  <div><h4>Documents</h4><div id="ai-docs"></div></div>
+                  <div><h4>Your details</h4><div id="ai-fields"></div></div>
+                </div>
+              </details>
+            </div>
+            <div class="card ai-chat">
+              <div id="ai-messages" class="ai-messages"></div>
+              <div class="ai-quick">
+                <button class="btn-ghost" data-q="Which documents have I uploaded?">My uploads</button>
+                <button class="btn-ghost" data-q="Which fields are still missing or need review?">Missing details</button>
+                <button class="btn-ghost" data-q="What files should I upload to fill the remaining fields?">What to upload</button>
+                <button class="btn-ghost" data-q="Am I eligible for this scheme?">Am I eligible?</button>
+              </div>
+              <div class="ai-inputbar">
+                <textarea id="ai-input" rows="1" placeholder="Ask a question..."></textarea>
+                <button id="ai-send">Send</button>
+              </div>
+              <div class="ai-mode" id="ai-mode"></div>
             </div>
           </div>`;
 
@@ -597,6 +652,7 @@
         });
         loadDocs();
         loadProfile();
+        initAssistant();
         restoreTab(["profile", "documents", "schemes", "assistant"], "profile");
       }
 } catch (e) {
@@ -701,6 +757,7 @@
     sessionStorage.setItem("tab", name);
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
     document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.dataset.panel === name));
+    if (name === "assistant" && typeof onAssistantOpen === "function") onAssistantOpen();
   }
   function restoreTab(valid, fallback) {
     const saved = sessionStorage.getItem("tab");
@@ -751,6 +808,182 @@
           <span>${reviewTag(d)}</span></li>`).join("") || "<li>None yet</li>"}</ul>
       </div>`;
   }
+
+  /* ---------------- Assistant (citizen guidance chatbot) ---------------- */
+
+  const aiState = { scheme: null, history: [], chatFields: {}, busy: false };
+  const AI_BADGE = {
+    likely_eligible: ["approved", "Likely eligible"],
+    ineligible:      ["rejected", "Not eligible"],
+    needs_info:      ["needs_info", "Needs more info"]
+  };
+  const AI_MODE = {
+    llm_gemini: "AI-assisted answers", llm_openai: "AI-assisted answers",
+    deterministic: "Basic mode (answers come straight from your records and the scheme rules)"
+  };
+
+  function aiLabel(s) { return String(s).replace(/_/g, " "); }
+  function aiFormat(text) {
+    return esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+  }
+
+  function aiAddMsg(who, text, citations, extracted) {
+    const box = document.getElementById("ai-messages");
+    if (!box) return;
+    let tags = "";
+    (citations || []).forEach(c => { tags += `<span class="chip info">${esc(c)}</span>`; });
+    Object.entries(extracted || {}).forEach(([k, v]) => {
+      tags += `<span class="chip ok">Saved from chat: ${esc(aiLabel(k))} = ${esc(v)}</span>`;
+    });
+    const div = document.createElement("div");
+    div.className = "ai-msg " + (who === "user" ? "ai-user" : "ai-bot");
+    div.innerHTML = aiFormat(text) + (tags ? `<div class="ai-tags">${tags}</div>` : "");
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function aiTyping(on) {
+    const box = document.getElementById("ai-messages");
+    if (!box) return;
+    const old = document.getElementById("ai-typing");
+    if (old) old.remove();
+    if (!on) return;
+    const d = document.createElement("div");
+    d.id = "ai-typing"; d.className = "ai-typing";
+    d.innerHTML = "<span></span><span></span><span></span>";
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function aiRenderStatus(st) {
+    if (!document.getElementById("ai-badge")) return;
+    const [cls, txt] = AI_BADGE[st.preliminary_status] || ["needs_info", st.preliminary_status];
+    const badge = document.getElementById("ai-badge");
+    badge.className = "badge " + cls;
+    badge.textContent = txt;
+
+    const uploaded = st.uploaded_docs || [];
+    document.getElementById("ai-docs").innerHTML = (st.docs_required || []).map(d => {
+      const ok = uploaded.includes(d);
+      return `<div class="ai-row"><span style="text-transform:capitalize">${esc(aiLabel(d))}</span>
+        <span class="chip ${ok ? "ok" : "bad"}">${ok ? "Verified" : "Not uploaded"}</span></div>`;
+    }).join("") || `<div class="conf-text">No documents required.</div>`;
+
+    const form = (st.guidance && st.guidance.prefilled_form) || {};
+    document.getElementById("ai-fields").innerHTML = Object.entries(form).map(([k, f]) => {
+      const missing = f.value === null || f.value === undefined || f.value === "";
+      let chip;
+      if (missing) chip = `<span class="chip bad">Missing</span>`;
+      else if (f.source_doc === "citizen_chat") chip = `<span class="chip info">From chat</span>`;
+      else if (f.needs_review) chip = `<span class="chip">Low confidence</span>`;
+      else chip = `<span class="chip ok">Verified</span>`;
+      return `<div class="ai-row"><span style="text-transform:capitalize">${esc(aiLabel(k))}</span>
+        <span><span class="ai-val">${missing ? "-" : esc(f.value)}</span>${chip}</span></div>`;
+    }).join("") || `<div class="conf-text">Nothing yet.</div>`;
+  }
+
+  async function aiLoadStatus() {
+    if (!aiState.scheme) return;
+    try {
+      const res = await fetch(API + "/assistant/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeader() },
+        body: JSON.stringify({ scheme_id: aiState.scheme, chat_fields: aiState.chatFields })
+      });
+      if (res.status === 401) { logout(); return; }
+      if (res.ok) aiRenderStatus(await res.json());
+    } catch (e) { console.error("Assistant status failed:", e); }
+  }
+
+  function onAssistantOpen() { if (document.getElementById("ai-scheme")) aiLoadStatus(); }
+
+  function aiWelcome() {
+    aiAddMsg("bot", "Hi! I can tell you which documents you have uploaded, which details are still missing, " +
+      "what to upload next and whether you look eligible for this scheme.\n\nWhat would you like to know?");
+  }
+
+  async function aiSend(text) {
+    text = (text || "").trim();
+    if (!text || aiState.busy || !aiState.scheme) return;
+    const input = document.getElementById("ai-input");
+    const sendBtn = document.getElementById("ai-send");
+    aiState.busy = true; sendBtn.disabled = true;
+    input.value = ""; input.style.height = "auto";
+    aiAddMsg("user", text);
+    aiTyping(true);
+    try {
+      const res = await fetch(API + "/assistant/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeader() },
+        body: JSON.stringify({
+          scheme_id: aiState.scheme, message: text,
+          history: aiState.history.slice(-10), chat_fields: aiState.chatFields
+        })
+      });
+      if (res.status === 401) { aiTyping(false); logout(); return; }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(typeof err.detail === "string" ? err.detail : "Something went wrong");
+      }
+      const data = await res.json();
+      aiTyping(false);
+      aiState.history.push({ role: "user", content: text }, { role: "assistant", content: data.chat.reply });
+      aiState.chatFields = data.chat_fields || {};
+      aiAddMsg("bot", data.chat.reply, data.chat.citations, data.chat.extracted_fields);
+      aiRenderStatus(data.status);
+      document.getElementById("ai-mode").textContent = AI_MODE[data.chat.mode] || "";
+    } catch (e) {
+      aiTyping(false);
+      aiAddMsg("bot", "Sorry, I could not get an answer just now. " + e.message);
+    } finally {
+      aiState.busy = false;
+      const b = document.getElementById("ai-send");
+      if (b) b.disabled = false;
+      const i = document.getElementById("ai-input");
+      if (i) i.focus();
+    }
+  }
+
+  async function initAssistant() {
+    aiState.scheme = null; aiState.history = []; aiState.chatFields = {}; aiState.busy = false;
+    const sel = document.getElementById("ai-scheme");
+    const input = document.getElementById("ai-input");
+
+    document.getElementById("ai-send").addEventListener("click", () => aiSend(input.value));
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); aiSend(input.value); }
+    });
+    input.addEventListener("input", () => {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 120) + "px";
+    });
+    document.querySelectorAll(".ai-quick button").forEach(b =>
+      b.addEventListener("click", () => aiSend(b.dataset.q)));
+    sel.addEventListener("change", () => {
+      aiState.scheme = sel.value; aiState.history = [];
+      document.getElementById("ai-messages").innerHTML = "";
+      aiWelcome(); aiLoadStatus();
+    });
+
+    try {
+      const res = await fetch(API + "/schemes", { headers: authHeader() });
+      if (res.status === 401) { logout(); return; }
+      const list = res.ok ? await res.json() : [];
+      if (!list.length) {
+        sel.innerHTML = "<option>No schemes available</option>";
+        sel.disabled = input.disabled = document.getElementById("ai-send").disabled = true;
+        aiAddMsg("bot", "There are no approved schemes yet, so there is nothing to ask about. Please check back later.");
+        return;
+      }
+      sel.innerHTML = list.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+      aiState.scheme = sel.value;
+      aiWelcome();
+      aiLoadStatus();
+    } catch (e) {
+      aiAddMsg("bot", "Could not load schemes. " + e.message);
+    }
+  }
+
   let signupMode = false;
 
   function setMode(on) {

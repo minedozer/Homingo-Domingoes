@@ -9,6 +9,7 @@ import storage
 from extractor import extract_fields, TYPE_MAP
 from p2_rules import list_schemes, decide, add_scheme, delete_scheme, all_schemes, approve_scheme
 from scheme_converter import policy_to_rules
+from p3_adapter import load_p3_scheme, p3_status, p3_chat_turn
 
 app = FastAPI()
 
@@ -434,3 +435,46 @@ def remove_scheme(scheme_id: str, authorization: str = Header(None)):
     except KeyError:
         raise HTTPException(status_code=404, detail="Scheme not found")
     return {"ok": True}
+
+
+# ---------------- Assistant (P3 citizen guidance chatbot) ----------------
+
+class AssistantStatusData(BaseModel):
+    scheme_id: str
+    chat_fields: dict = {}
+
+
+class AssistantChatData(BaseModel):
+    scheme_id: str
+    message: str
+    history: list[dict] = []
+    chat_fields: dict = {}
+
+
+def _assistant_scheme(authorization, scheme_id):
+    uid = current_user(authorization)
+    if uid not in CITIZENS:
+        raise HTTPException(status_code=403, detail="Citizens only")
+    scheme = load_p3_scheme(scheme_id)
+    if scheme is None:
+        raise HTTPException(status_code=404, detail="Scheme not found")
+    return uid, scheme
+
+
+@app.post("/assistant/status")
+def assistant_status_route(data: AssistantStatusData, authorization: str = Header(None)):
+    uid, scheme = _assistant_scheme(authorization, data.scheme_id)
+    return p3_status(uid, usable_docs(uid), scheme, data.chat_fields)
+
+
+@app.post("/assistant/chat")
+def assistant_chat_route(data: AssistantChatData, authorization: str = Header(None)):
+    uid, scheme = _assistant_scheme(authorization, data.scheme_id)
+    message = data.message.strip()[:1000]
+    if not message:
+        raise HTTPException(status_code=400, detail="Type a question first")
+    try:
+        return p3_chat_turn(uid, usable_docs(uid), scheme, message, data.history, data.chat_fields)
+    except Exception as e:
+        print("Assistant failed:", e)
+        raise HTTPException(status_code=502, detail="The assistant is unavailable right now")
