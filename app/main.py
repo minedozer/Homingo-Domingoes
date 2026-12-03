@@ -4,7 +4,8 @@ from fastapi import FastAPI, Header, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from docstore import save_document, get_documents, get_all_documents, update_document
+from docstore import save_document, get_documents, get_all_documents, update_document, ensure_local
+import storage
 from extractor import extract_fields, TYPE_MAP
 from p2_rules import list_schemes, decide, add_scheme, delete_scheme
 from scheme_converter import policy_to_rules
