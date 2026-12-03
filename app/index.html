@@ -599,9 +599,16 @@
         loadProfile();
         restoreTab(["profile", "documents", "schemes", "assistant"], "profile");
       }
-    } catch (e) {
-      content.innerHTML = "<p class='error'>Cannot reach the server.</p>";
-    }
+} catch (e) {
+  console.error("Dashboard loading failed:", e);
+  content.innerHTML = `
+    <div class="card">
+      <h2>Dashboard loading failed</h2>
+      <p class="error">${esc(e.message || String(e))}</p>
+      <button onclick="showApp()">Retry</button>
+    </div>
+  `;
+}
   }
 
   function uploadDoc() {
