@@ -485,8 +485,9 @@
         </div>
       </div>`;
     restoreTab(["review", "apps", "addscheme"], "review");
-  }
     loadSchemeList();
+  }
+
 
    async function handleReviewClick(e) {
     const action = e.target.dataset ? e.target.dataset.action : null;
@@ -808,6 +809,32 @@
     const res = await fetch(API + "/officer/schemes/" + encodeURIComponent(id),
                             { method: "DELETE", headers: authHeader() });
     if (res.ok) { showOfficer(); } else { alert("Could not delete the scheme."); }
+  });
+  async function addScheme() {
+    const out = document.getElementById("schemeout");
+    const name = document.getElementById("schemename").value.trim();
+    const text = document.getElementById("schemetext").value.trim();
+    if (!name || !text) { out.innerHTML = "<p class='error'>Enter a name and paste the policy text.</p>"; return; }
+    out.innerHTML = `<div class="step">Reading policy and generating rules...</div>`;
+    const res = await fetch(API + "/officer/schemes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ name: name, policy_text: text })
+    });
+    if (!res.ok) { out.innerHTML = "<p class='error'>Could not generate rules from this text.</p>"; return; }
+    const s = await res.json();
+    loadSchemeList();
+    out.innerHTML = `<div class="crosscheck">Scheme added. Check the generated rules:</div>
+      <ul class="reasons">${s.rules.conditions.map(c =>
+        `<li>${esc(c.id)}: ${esc(c.field)} ${esc(c.op)} ${esc(JSON.stringify(c.value))}
+         <span class="conf-text">(${esc(c.source || "")})</span></li>`).join("")}</ul>
+      <p class="conf-text">Documents required: ${s.rules.docs_required.map(esc).join(", ")}</p>
+      <button id="refreshbtn">Refresh applications</button>`;
+  }
+
+  document.getElementById("content").addEventListener("click", e => {
+    if (e.target.id === "addschemebtn") addScheme();
+    if (e.target.id === "refreshbtn") showOfficer();
   });
   document.getElementById("loginbtn").addEventListener("click", login);
   document.getElementById("logoutbtn").addEventListener("click", logout);
