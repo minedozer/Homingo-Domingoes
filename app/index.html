@@ -799,6 +799,45 @@
     e.preventDefault();
     setMode(!signupMode);
   });
+
+async function loadPendingSchemes() {
+    const container = document.getElementById("pendingSchemeList");
+    if (!container) return;
+
+    container.innerHTML = '<div class="step">Loading pending schemes...</div>';
+
+    try {
+        const res = await fetch(API + "/officer/schemes", {
+            headers: authHeader()
+        });
+
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+        }
+
+        const schemes = await res.json();
+        const pending = schemes.filter(s => s.status === "pending_review");
+
+        if (pending.length === 0) {
+            container.innerHTML = '<div class="step">No pending schemes.</div>';
+            return;
+        }
+
+        container.innerHTML = pending.map(s => `
+            <div class="scheme-item">
+                <h3>${s.name}</h3>
+                <p>${s.description || ""}</p>
+                <button data-approvescheme="${s.id}">Approve</button>
+            </div>
+        `).join("");
+
+    } catch (err) {
+        console.error("Pending schemes failed to load:", err);
+        container.innerHTML =
+            `<div class="step">Could not load pending schemes: ${err.message}</div>`;
+    }
+}
+
   async function loadSchemeList() {
     const box = document.getElementById("schemelist");
     if (!box) return;
