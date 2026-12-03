@@ -45,12 +45,15 @@ def _load():
 
 def list_schemes():
     return [{"id": k, "name": v["name"], "description": v["description"]} for k, v in _load().items()]
-
+def prettify(text):
+    """'R1' -> 'Rule 1' and 'exam_percentage' -> 'exam percentage'."""
+    text = re.sub(r"\b[Rr](\d+)\b", r"Rule \1", str(text))
+    return re.sub(r"(?<=[A-Za-z0-9])_(?=[A-Za-z0-9])", " ", text)
 
 def decide(profile, scheme_id):
     """profile = flat dict: {"age": 20, "annual_income": 250000, ..., "confidence": {...}, "documents": [...]}"""
     r = checker.check(profile, _load()[scheme_id]["rules"])
-    return {"status": r["decision"], "reasons": r["reasons"],
+    return {"status": r["decision"], "reasons": [prettify(x) for x in r["reasons"]],
             "missing_docs": [DOC_LABEL.get(d, d) for d in r["missing_docs"]]}
 
 
