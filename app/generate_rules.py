@@ -18,7 +18,7 @@ ALLOWED_OPS = {"==", "!=", "<", "<=", ">", ">=", "in", "between"}
 
 # Tried in order. A 404 or a model that stays overloaded moves on to the next one.
 MODELS = list(dict.fromkeys(m for m in (
-    os.environ.get("SCHEME_MODEL"), "gemini-flash-latest", "gemini-2.5-flash") if m))
+    os.environ.get("SCHEME_MODEL"), "gemini-flash-latest", "gemini-3.5-flash-lite") if m))
 
 SYSTEM = """You convert government scheme policy text into a JSON rules file.
 
