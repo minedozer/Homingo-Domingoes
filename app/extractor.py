@@ -22,7 +22,7 @@ def extract_fields(doc, citizen):
         p = p1_pipeline.build_profile(
             doc["path"],
             use_llm=bool(os.getenv("ANTHROPIC_API_KEY")),
-            doc_type_override=TYPE_MAP.get(doc["doc_type"]),
+            doc_type_override=TYPE_MAP.get(doc["doc_type"].strip().lower()),
         )
     except Exception as e:
         print("P1 pipeline failed:", e)
