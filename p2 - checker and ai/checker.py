@@ -11,6 +11,7 @@ OPS = {
     ">": operator.gt,
     ">=": operator.ge,
     "in": lambda actual, allowed: actual in allowed,
+    "between": lambda actual, rng: rng[0] <= actual <= rng[1],
 }
 
 MIN_CONFIDENCE = 0.8  # below this, we don't trust P1's extracted value
